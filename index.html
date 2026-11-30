@@ -15,7 +15,7 @@
   <link id="pwa-apple-icon" rel="apple-touch-icon" />
   <link id="pwa-favicon" rel="icon" type="image/png" />
 
-  <!-- Tailwind CSS, Google Identity Services & html5-qrcode (バーコードフォールバック用) -->
+  <!-- Tailwind CSS, Google Identity Services & html5-qrcode -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" async defer></script>
@@ -221,7 +221,7 @@
               <!-- プレビュー表示 -->
               <div id="preview-wrapper" class="hidden w-full h-full relative">
                 <img id="food-preview" src="" alt="食事プレビュー" class="w-full max-h-60 object-cover rounded-xl shadow-xs" />
-                <div id="scanning-overlay" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-[2px] rounded-xl flex flex-col items-center justify-center text-white">
+                <div id="scanning-overlay" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-[2px] rounded-xl flex flex-col items-center justify-center text-white px-3 text-center">
                   <div class="scanner-beam absolute left-3 right-3 h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399]"></div>
                   <div class="w-8 h-8 border-3 border-emerald-400 border-t-transparent rounded-full animate-spin mb-2"></div>
                   <p class="text-xs font-bold tracking-wide" id="scanning-status-text">AIが食材と栄養素を解析中...</p>
@@ -313,7 +313,7 @@
           <div id="text-input-panel" class="hidden space-y-3">
             <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
               <label for="food-text-query" class="block text-xs font-bold text-slate-700">料理名・食べた内容を自由に入力</label>
-              <textarea id="food-text-query" rows="2" placeholder="例：牛丼 並盛、サラダチキンと鮭おにぎり1個、天下一品 こってりラーメン" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 resize-none"></textarea>
+              <textarea id="food-text-query" rows="2" placeholder="例：牛丼 並盛、サラダチキンと鮭おにぎり1個、やよい軒 ポークカットステーキ" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 resize-none"></textarea>
               <button type="button" id="analyze-text-btn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 <span id="analyze-text-btn-label">AIで栄養素を調べる</span>
@@ -321,7 +321,7 @@
               <div class="flex flex-wrap gap-1.5 pt-0.5">
                 <button type="button" class="quick-text-chip text-[11px] px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-400 text-slate-600 transition" data-query="牛丼 並盛">牛丼 並盛</button>
                 <button type="button" class="quick-text-chip text-[11px] px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-400 text-slate-600 transition" data-query="コンビニのサラダチキンとゆで卵2個">サラダチキン＋卵2個</button>
-                <button type="button" class="quick-text-chip text-[11px] px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-400 text-slate-600 transition" data-query="天下一品 こってりラーメン 並">天下一品 こってり</button>
+                <button type="button" class="quick-text-chip text-[11px] px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-400 text-slate-600 transition" data-query="やよい軒 国産ポークカットステーキ定食">やよい軒 ポークカット</button>
                 <button type="button" class="quick-text-chip text-[11px] px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-400 text-slate-600 transition" data-query="ホエイプロテイン 1杯（水割り）">プロテイン 1杯</button>
               </div>
             </div>
@@ -948,7 +948,7 @@
           <label class="block text-xs font-bold text-slate-700 mb-1">1. Gemini API キー（写真・成分表ラベル・テキストAI解析用）</label>
           <input type="password" id="gemini-api-key-input" autocomplete="off" placeholder="AIzaSy..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono" />
           <p class="text-[11px] text-slate-500 mt-1">
-            Google AI Studio で取得したAPIキーを入力してください（GitHubのコードには保存されません）。
+            高負荷時は自動でリトライおよび代替モデル（gemini-3.8-flash-lite）へ自動切替します。
           </p>
         </div>
 
@@ -1070,7 +1070,7 @@
     });
 
     // =========================================================
-    // 1. 状態管理・TDEE計算・永続化
+    // 1. 状態管理・TDEE計算・永続化・Gemini自動リトライ共通関数
     // =========================================================
     const STORAGE_KEYS = {
       LOGS: 'nutrisnap_logs_v2',
@@ -1120,12 +1120,68 @@
 
     const LOCAL_QUICK_FOODS = [
       { keywords: ['牛丼'], foodName: '牛丼（並盛）', calories: 635, protein: 20.0, fat: 20.5, carbs: 92.0, sugar: 89.0, fiber: 3.0, salt: 2.7, items: ['白米(250g)', '牛肉・玉ねぎ煮込み'], advice: '脂質と糖質がしっかり摂れます。サラダや味噌汁を添えるとバランスが整います。', sourceLabel: '簡易辞書' },
-      { keywords: ['天下一品', 'こってり'], foodName: '天下一品 こってりラーメン（並）', calories: 949, protein: 39.2, fat: 54.0, carbs: 76.5, sugar: 71.0, fiber: 5.5, salt: 7.2, items: ['中華麺', 'こってり鶏白湯スープ', 'チャーシュー', 'メンマ・ネギ'], advice: '高カロリー・高脂質なので、1日の他の食事で脂質を控えめに調整しましょう。', sourceLabel: '簡易辞書' },
+      { keywords: ['ポークカットステーキ'], foodName: 'やよい軒 国産ポークカットステーキ定食（和風ソース）', calories: 742, protein: 35.8, fat: 25.4, carbs: 88.5, sugar: 83.0, fiber: 4.5, salt: 3.8, items: ['国産豚肉ステーキ', '白米(並盛)', '味噌汁', '付け合わせ野菜'], advice: 'タンパク質がしっかり摂れる定食です。脂質を抑えたい場合はソースを控えめにすると効果的です。', sourceLabel: '簡易辞書' },
       { keywords: ['サラダチキン'], foodName: 'サラダチキン（プレーン 110g）', calories: 115, protein: 24.5, fat: 1.2, carbs: 0.5, sugar: 0.3, fiber: 0.0, salt: 1.5, items: ['鶏むね肉(110g)'], advice: '低脂質・高タンパクの優秀な減量サポート食品です。', sourceLabel: '簡易辞書' },
       { keywords: ['プロテイン'], foodName: 'ホエイプロテイン（1杯・水割り）', calories: 118, protein: 22.0, fat: 1.5, carbs: 3.8, sugar: 3.2, fiber: 0.5, salt: 0.2, items: ['ホエイプロテインパウダー(30g)'], advice: '脂質を抑えつつ手軽にタンパク質を補給できます。', sourceLabel: '簡易辞書' },
       { keywords: ['おにぎり', '鮭'], foodName: 'コンビニ手巻おにぎり（紅しゃけ）', calories: 178, protein: 5.4, fat: 1.6, carbs: 35.5, sugar: 34.2, fiber: 1.3, salt: 1.1, items: ['白米', '焼鮭ほぐし身', '海苔'], advice: '低脂質でトレーニング前後のエネルギー補給にも向いています。', sourceLabel: '簡易辞書' },
       { keywords: ['カレー'], foodName: 'ポークカレーライス（1人前）', calories: 760, protein: 19.5, fat: 24.0, carbs: 112.0, sugar: 106.0, fiber: 5.5, salt: 3.3, items: ['白米(250g)', 'カレールウ', '豚肉・じゃがいも・人参・玉ねぎ'], advice: '糖質と脂質が高めなので、ご飯を少し減らすとカロリー調整しやすいです。', sourceLabel: '簡易辞書' }
     ];
+
+    // 高負荷(503/429)時の自動リトライ＆代替モデル切替付きGemini API呼び出し
+    async function callGeminiWithFallback(apiKey, payload, onStatusUpdate) {
+      const models = ['gemini-3.8-flash', 'gemini-3.8-flash-lite'];
+      let lastError = null;
+
+      for (let m = 0; m < models.length; m++) {
+        const modelName = models[m];
+        for (let attempt = 0; attempt < 2; attempt++) {
+          if (onStatusUpdate && (m > 0 || attempt > 0)) {
+            onStatusUpdate('AIサーバー混雑のため自動再試行中 (' + modelName + ')...');
+          }
+          try {
+            const response = await fetch(
+              'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent?key=' + encodeURIComponent(apiKey),
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              }
+            );
+
+            if (response.ok) {
+              const json = await response.json();
+              json._usedModel = modelName;
+              return json;
+            }
+
+            const errJson = await response.json().catch(() => ({}));
+            const msg = (errJson.error && errJson.error.message) || ('APIエラー (' + response.status + ')');
+            lastError = new Error(msg);
+
+            // 503(高負荷・過負荷)または429(一時的レート制限)の場合は待機してリトライ／モデル切替
+            if (response.status === 503 || response.status === 429 || msg.indexOf('high demand') !== -1 || msg.indexOf('overloaded') !== -1) {
+              await new Promise(function(resolve) { setTimeout(resolve, 1400); });
+              continue;
+            }
+
+            // 404(モデル未対応)の場合は即座に次の代替モデルへフォールバック
+            if (response.status === 404 || msg.indexOf('no longer available') !== -1 || msg.indexOf('not found') !== -1) {
+              break;
+            }
+
+            throw lastError;
+          } catch (err) {
+            lastError = err;
+            if (err && err.message && (err.message.indexOf('high demand') !== -1 || err.message.indexOf('Failed to fetch') !== -1)) {
+              await new Promise(function(resolve) { setTimeout(resolve, 1400); });
+              continue;
+            }
+          }
+        }
+      }
+
+      throw lastError || new Error('現在AIサーバーが大変混雑しています。少し時間をおいて再度お試しください。');
+    }
 
     function calculateTDEEData(profile) {
       const w = Number(profile.weight) || 70;
@@ -1792,7 +1848,7 @@
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, function(m) {
-        return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m];
+        return { '&':'&','<':'<','>':'>','"':'"',"'":''' }[m];
       });
     }
 
@@ -1871,7 +1927,6 @@
       const hintEl = document.getElementById('barcode-scan-hint');
       box.classList.remove('hidden');
 
-      // 1) Android Chrome等の高速ネイティブ BarcodeDetector API を優先使用
       if ('BarcodeDetector' in window) {
         try {
           const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
@@ -1896,12 +1951,9 @@
             } catch (e) {}
           }, 280);
           return;
-        } catch (err) {
-          // ネイティブ失敗時は下のhtml5-qrcodeへフォールバック
-        }
+        } catch (err) {}
       }
 
-      // 2) html5-qrcode フォールバック（iOS Safari等）
       if (window.Html5Qrcode) {
         try {
           video.classList.add('hidden');
@@ -1936,7 +1988,6 @@
     document.getElementById('start-barcode-cam-btn').addEventListener('click', startBarcodeCamera);
     document.getElementById('stop-barcode-cam-btn').addEventListener('click', stopBarcodeCamera);
 
-    // バーコード画像ファイルからJAN読取
     document.getElementById('barcode-photo-btn').addEventListener('click', () => {
       document.getElementById('barcode-file-input').click();
     });
@@ -1947,7 +1998,6 @@
       const errEl = document.getElementById('analysis-error');
       errEl.classList.add('hidden');
 
-      // 1) BarcodeDetector で画像から検出
       if ('BarcodeDetector' in window) {
         try {
           const bitmap = await createImageBitmap(file);
@@ -1962,7 +2012,6 @@
         } catch (err) {}
       }
 
-      // 2) Gemini Vision API で画像内のJAN番号と商品名を読み取るフォールバック
       const apiKey = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
       if (!apiKey) {
         errEl.textContent = 'バーコードを読み取れませんでした。数字を下のJANコード欄に直接入力して検索してください。';
@@ -1991,7 +2040,6 @@
       errEl.classList.add('hidden');
       currentPreviewDataUrl = null;
 
-      // ローカルキャッシュ確認
       if (barcodeCache[cleaned]) {
         populateAnalysisResult(barcodeCache[cleaned]);
         return;
@@ -2002,7 +2050,6 @@
       lookupBtn.textContent = '検索中...';
 
       try {
-        // 第1段階：Open Food Facts API (無料・キー不要)
         const offRes = await fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(cleaned) + '.json');
         let foundProduct = null;
 
@@ -2013,7 +2060,6 @@
             const n = p.nutriments || {};
             const name = p.product_name_ja || p.product_name || p.generic_name || '';
 
-            // 1食あたり(serving)があれば優先、なければ100gあたりを使用
             const hasServing = n['energy-kcal_serving'] !== undefined || n['proteins_serving'] !== undefined;
             const suffix = hasServing ? '_serving' : '_100g';
             const unitLabel = hasServing ? (p.serving_size || '1食分') : '100gあたり';
@@ -2051,7 +2097,6 @@
           return;
         }
 
-        // 第2段階：Open Food Factsに未登録の日本商品は Gemini API でJANコードから検索補完
         const apiKey = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
         if (!apiKey) {
           errEl.innerHTML = 'JANコード <b>' + escapeHtml(cleaned) + '</b> はオープンDBに未登録でした。「成分表ラベル」タブからパッケージ裏面の栄養成分表示を撮影すると正確に読み取れます。';
@@ -2075,20 +2120,15 @@
           '}'
         ].join('\n');
 
-        const response = await fetch(
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(apiKey),
+        const data = await callGeminiWithFallback(
+          apiKey,
           {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: promptText }] }],
-              generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
-            })
-          }
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+          },
+          function(statusMsg) { lookupBtn.textContent = '再試行中...'; }
         );
 
-        if (!response.ok) throw new Error('APIエラー (' + response.status + ')');
-        const data = await response.json();
         const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '{}';
         const parsed = JSON.parse(text);
         parsed.sourceLabel = 'JAN + AI';
@@ -2115,18 +2155,10 @@
           '{"foodName":"商品名","calories":0,"protein":0,"fat":0,"carbs":0,"sugar":0,"fiber":0,"salt":0,"items":["パッケージ読取"],"advice":"アドバイス"}'
         ].join('\n');
 
-        const response = await fetch(
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(apiKey),
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: promptText }, { inline_data: { mime_type: mimeType, data: base64Data } }] }],
-              generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
-            })
-          }
-        );
-        const data = await response.json();
+        const data = await callGeminiWithFallback(apiKey, {
+          contents: [{ parts: [{ text: promptText }, { inline_data: { mime_type: mimeType, data: base64Data } }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+        });
         const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '{}';
         const parsed = JSON.parse(text);
         parsed.sourceLabel = 'JAN画像';
@@ -2183,7 +2215,6 @@
       const resizedDataUrl = await resizeImageToDataUrl(file, 1024);
       currentPreviewDataUrl = resizedDataUrl;
 
-      // プレビューは写真パネル側に共通表示
       switchInputMode('photo');
       document.getElementById('food-preview').src = resizedDataUrl;
       document.getElementById('upload-placeholder').classList.add('hidden');
@@ -2273,32 +2304,23 @@
               '}'
             ].join('\n');
 
-        const response = await fetch(
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(apiKey),
+        const data = await callGeminiWithFallback(
+          apiKey,
           {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: promptText },
-                  { inline_data: { mime_type: mimeType, data: base64Data } }
-                ]
-              }],
-              generationConfig: {
-                responseMimeType: 'application/json',
-                temperature: 0.1
-              }
-            })
-          }
+            contents: [{
+              parts: [
+                { text: promptText },
+                { inline_data: { mime_type: mimeType, data: base64Data } }
+              ]
+            }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              temperature: 0.1
+            }
+          },
+          function(msg) { statusText.textContent = msg; }
         );
 
-        if (!response.ok) {
-          const errJson = await response.json().catch(() => ({}));
-          throw new Error((errJson.error && errJson.error.message) || ('APIエラー (' + response.status + ')'));
-        }
-
-        const data = await response.json();
         const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '{}';
         const parsed = JSON.parse(text);
         parsed.sourceLabel = scanKind === 'label' ? '成分表OCR' : '写真AI';
@@ -2357,27 +2379,18 @@
           '}'
         ].join('\n');
 
-        const response = await fetch(
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(apiKey),
+        const data = await callGeminiWithFallback(
+          apiKey,
           {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: promptText }] }],
-              generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
-            })
-          }
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+          },
+          function(msg) { btnLabel.textContent = msg; }
         );
 
-        if (!response.ok) {
-          const errJson = await response.json().catch(() => ({}));
-          throw new Error((errJson.error && errJson.error.message) || ('APIエラー (' + response.status + ')'));
-        }
-
-        const data = await response.json();
         const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '{}';
         const parsed = JSON.parse(text);
-        parsed.sourceLabel = 'テキストAI';
+        parsed.sourceLabel = data._usedModel === 'gemini-3.8-flash-lite' ? 'テキストAI(Lite)' : 'テキストAI';
         populateAnalysisResult(parsed);
       } catch (err) {
         errEl.textContent = '検索エラー: ' + err.message;
