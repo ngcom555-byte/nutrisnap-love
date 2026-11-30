@@ -81,23 +81,20 @@ function switchMainView(viewName) {
   const tabDaily = document.getElementById('nav-tab-daily');
   const tabTrends = document.getElementById('nav-tab-trends');
   const dateControls = document.getElementById('date-nav-controls');
-  const subHint = document.getElementById('nav-sub-hint');
 
   if (viewName === 'daily') {
     dailyView.classList.remove('hidden');
     trendsView.classList.add('hidden');
-    dateControls.classList.remove('invisible');
+    dateControls.classList.remove('hidden');
     tabDaily.className = 'px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs transition flex items-center gap-1.5';
     tabTrends.className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
-    subHint.textContent = '写真・バーコード・成分表ラベルから簡単記録';
     renderDashboard();
   } else {
     dailyView.classList.add('hidden');
     trendsView.classList.remove('hidden');
-    dateControls.classList.add('invisible');
+    dateControls.classList.add('hidden');
     tabTrends.className = 'px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs transition flex items-center gap-1.5';
     tabDaily.className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
-    subHint.textContent = '過去7日間・30日間のカロリーと体重トレンド';
     renderTrendsView();
   }
 }
@@ -161,6 +158,7 @@ function addMealToFavorites(mealObj) {
   saveFavorites();
   renderFavorites();
   renderDashboard();
+  if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 }
 
 window.addLoggedMealToFavorite = function (mealId) {
@@ -173,6 +171,7 @@ window.removeFavorite = function (favId) {
   saveFavorites();
   renderFavorites();
   renderDashboard();
+  if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 };
 
 window.quickLogFavorite = function (favId) {
@@ -198,6 +197,7 @@ window.quickLogFavorite = function (favId) {
   mealLogs[selectedDate].unshift(entry);
   saveLogs();
   renderDashboard();
+  if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 };
 
 window.deleteMeal = function (id) {
@@ -205,6 +205,7 @@ window.deleteMeal = function (id) {
   mealLogs[selectedDate] = mealLogs[selectedDate].filter(m => m.id !== id);
   saveLogs();
   renderDashboard();
+  if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 };
 
 // 4モード切替
@@ -757,6 +758,7 @@ document.getElementById('save-meal-btn').addEventListener('click', () => {
   document.getElementById('jan-code-input').value = '';
   renderDashboard();
   resetScanner();
+  if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 });
 
 // Google Health / Fit OAuth 体重データ同期
@@ -790,6 +792,7 @@ function recordWeightPoint(weightKg, sourceName, dateStrOverride) {
   renderWeightHistory();
   renderDashboard();
   if (activeView === 'trends') renderTrendsView();
+  if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 }
 
 function renderWeightHistory() {
@@ -831,7 +834,7 @@ async function syncFromGoogleFit() {
     openProfileModal();
     statusBadge.textContent = 'OAuth未設定';
     statusBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
-    alert('Google Healthから体重を自動取得するには、右上の「設定 / PWA」からGoogle Cloud OAuth クライアントIDを登録してください。（「デモデータで同期テスト」は今すぐ試せます）');
+    alert('Google Healthから体重を自動取得するには、右上の設定ボタンからGoogle Cloud OAuth クライアントIDを登録してください。（「デモデータで同期テスト」は今すぐ試せます）');
     return;
   }
 
@@ -982,6 +985,7 @@ document.getElementById('apply-tdee-goals-btn').addEventListener('click', () => 
   profileModal.classList.add('hidden');
   renderDashboard();
   if (activeView === 'trends') renderTrendsView();
+  if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 });
 
 document.getElementById('profile-form').addEventListener('submit', (e) => {
@@ -993,6 +997,7 @@ document.getElementById('profile-form').addEventListener('submit', (e) => {
   profileModal.classList.add('hidden');
   renderDashboard();
   if (activeView === 'trends') renderTrendsView();
+  if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 });
 
 document.getElementById('recalc-from-tdee-btn').addEventListener('click', () => {
@@ -1021,6 +1026,7 @@ document.getElementById('goals-form').addEventListener('submit', (e) => {
   goalsModal.classList.add('hidden');
   renderDashboard();
   if (activeView === 'trends') renderTrendsView();
+  if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 });
 
 document.getElementById('settings-form').addEventListener('submit', (e) => {
@@ -1044,8 +1050,8 @@ document.querySelectorAll('.meal-tab').forEach(tab => {
   });
 });
 
-document.getElementById('prev-day-btn').addEventListener('click', () => { selectedDate = shiftDate(selectedDate, -1); renderDashboard(); });
-document.getElementById('next-day-btn').addEventListener('click', () => { selectedDate = shiftDate(selectedDate, 1); renderDashboard(); });
+document.getElementById('prev-day-btn').addEventListener('click', () => { selectedDate = shiftDate(selectedDate, -7); renderDashboard(); });
+document.getElementById('next-day-btn').addEventListener('click', () => { selectedDate = shiftDate(selectedDate, 7); renderDashboard(); });
 document.getElementById('today-btn').addEventListener('click', () => { selectedDate = getTodayStr(); renderDashboard(); });
 
 // アプリ起動
