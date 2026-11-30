@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>NutriSnap AI - AI食事写真カロリー＆栄養管理</title>
+  <title>NutriSnap AI - AI食事写真・バーコード・栄養管理</title>
 
   <!-- PWA / モバイルアプリ化メタタグ -->
   <meta name="theme-color" content="#059669" />
@@ -15,9 +15,10 @@
   <link id="pwa-apple-icon" rel="apple-touch-icon" />
   <link id="pwa-favicon" rel="icon" type="image/png" />
 
-  <!-- Tailwind CSS & Google Identity Services -->
+  <!-- Tailwind CSS, Google Identity Services & html5-qrcode (バーコードフォールバック用) -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" async defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
@@ -83,12 +84,12 @@
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-none">NutriSnap AI</h1>
             <span id="pwa-status-badge" class="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">PWA</span>
           </div>
-          <p class="text-[11px] text-slate-500 mt-0.5 truncate">AI食事解析・TDEE・Google Health連携</p>
+          <p class="text-[11px] text-slate-500 mt-0.5 truncate">写真・バーコード・成分表OCR / Health連携</p>
         </div>
       </div>
 
       <!-- 日付ナビゲーション -->
-      <div class="flex items-center bg-slate-100 rounded-full p-1 text-xs sm:text-sm font-medium shrink-0">
+      <div id="date-nav-controls" class="flex items-center bg-slate-100 rounded-full p-1 text-xs sm:text-sm font-medium shrink-0">
         <button id="prev-day-btn" class="p-1.5 rounded-full hover:bg-white hover:shadow-xs text-slate-600 transition" title="前日">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
         </button>
@@ -118,92 +119,236 @@
         </button>
       </div>
     </div>
+
+    <!-- サブナビゲーション：日別記録 / 週間・月間推移グラフ切替 -->
+    <div class="bg-slate-50/90 border-t border-slate-200/70">
+      <div class="max-w-5xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
+        <div class="inline-flex bg-slate-200/80 p-1 rounded-xl text-xs font-bold">
+          <button type="button" id="nav-tab-daily" class="px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            日別の食事記録
+          </button>
+          <button type="button" id="nav-tab-trends" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+            推移グラフ（7日・30日）
+          </button>
+        </div>
+
+        <span class="hidden sm:inline text-[11px] text-slate-500 font-medium" id="nav-sub-hint">
+          写真・バーコード・成分表ラベルから簡単記録
+        </span>
+      </div>
+    </div>
   </header>
 
   <!-- APIキー未設定時のクイック案内バー -->
   <div id="api-key-warning-bar" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900">
     <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
-      <span>写真からのAI栄養解析を使うには <b>Gemini APIキー</b> の設定が必要です（サンプル料理はそのまま試せます）。</span>
+      <span>写真・成分表ラベルのAI解析には <b>Gemini APIキー</b> が必要です（バーコードDB検索・サンプルはキー不要で動作します）。</span>
       <button onclick="openSettingsModal()" class="font-bold underline text-amber-950 hover:text-emerald-700">今すぐ設定する →</button>
     </div>
   </div>
 
-  <!-- メインコンテンツ -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+  <!-- ========================================================= -->
+  <!-- ビュー1：日別の食事記録・栄養ダッシュボード -->
+  <!-- ========================================================= -->
+  <main id="daily-view" class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-    <!-- 左カラム：写真スキャン＆AI栄養解析 (5 cols) -->
+    <!-- 左カラム：食事入力（写真・バーコード・成分表・テキスト・マイ定番） (5 cols) -->
     <section class="lg:col-span-5 flex flex-col gap-5">
       <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
         <div class="p-4 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h2 class="font-bold text-slate-900 text-base">食事をスキャン</h2>
-            <p class="text-xs text-slate-500">写真からAIがカロリーと全栄養素を自動解析</p>
+            <h2 class="font-bold text-slate-900 text-base">食事を記録・スキャン</h2>
+            <p class="text-xs text-slate-500">料理写真・バーコード・成分表ラベル・テキスト検索</p>
           </div>
           <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            Gemini Vision
+            4-Way Scan
           </span>
         </div>
 
         <div class="p-4">
           <!-- 食事区分セレクター -->
-          <div class="grid grid-cols-4 gap-1.5 bg-slate-100 p-1 rounded-xl mb-4 text-xs font-semibold" id="meal-type-selector">
+          <div class="grid grid-cols-4 gap-1.5 bg-slate-100 p-1 rounded-xl mb-3 text-xs font-semibold" id="meal-type-selector">
             <button type="button" data-meal="朝食" class="meal-tab py-1.5 rounded-lg text-slate-600 transition">朝食</button>
             <button type="button" data-meal="昼食" class="meal-tab py-1.5 rounded-lg bg-white text-emerald-700 shadow-xs transition">昼食</button>
             <button type="button" data-meal="夕食" class="meal-tab py-1.5 rounded-lg text-slate-600 transition">夕食</button>
             <button type="button" data-meal="間食" class="meal-tab py-1.5 rounded-lg text-slate-600 transition">間食</button>
           </div>
 
-          <!-- 画像ドロップ＆アップロードエリア -->
-          <div id="drop-zone" class="relative rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 hover:bg-emerald-50/40 hover:border-emerald-400 transition cursor-pointer overflow-hidden min-h-[220px] flex flex-col items-center justify-center p-5 text-center">
-            <input type="file" id="photo-input" accept="image/*" class="hidden" />
-            <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden" />
+          <!-- 4つの入力モード切替タブ -->
+          <div class="grid grid-cols-4 gap-1 bg-emerald-50/80 border border-emerald-200/70 p-1 rounded-xl mb-4 text-[11px] font-bold">
+            <button type="button" id="mode-photo-btn" class="py-1.5 px-1 rounded-lg bg-emerald-600 text-white shadow-2xs transition text-center">
+              料理写真
+            </button>
+            <button type="button" id="mode-barcode-btn" class="py-1.5 px-1 rounded-lg text-emerald-800 hover:bg-white/70 transition text-center">
+              バーコード
+            </button>
+            <button type="button" id="mode-label-btn" class="py-1.5 px-1 rounded-lg text-emerald-800 hover:bg-white/70 transition text-center">
+              成分表ラベル
+            </button>
+            <button type="button" id="mode-text-btn" class="py-1.5 px-1 rounded-lg text-emerald-800 hover:bg-white/70 transition text-center">
+              テキスト
+            </button>
+          </div>
 
-            <div id="upload-placeholder" class="flex flex-col items-center">
-              <div class="w-13 h-13 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-3 p-3">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
+          <!-- パネルA：料理写真スキャン -->
+          <div id="photo-input-panel">
+            <div id="drop-zone" class="relative rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 hover:bg-emerald-50/40 hover:border-emerald-400 transition cursor-pointer overflow-hidden min-h-[195px] flex flex-col items-center justify-center p-5 text-center">
+              <input type="file" id="photo-input" accept="image/*" class="hidden" />
+              <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden" />
+
+              <div id="upload-placeholder" class="flex flex-col items-center">
+                <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-2 p-2.5">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/>
+                  </svg>
+                </div>
+                <p class="text-sm font-bold text-slate-800">料理写真を撮影または選択</p>
+                <p class="text-xs text-slate-500 mt-0.5">AIが料理名とPFC・栄養素を自動推定</p>
+
+                <div class="flex flex-wrap items-center justify-center gap-2 mt-3.5">
+                  <button type="button" id="trigger-camera-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition">
+                    カメラで撮影
+                  </button>
+                  <button type="button" id="trigger-file-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold transition">
+                    画像を選択
+                  </button>
+                </div>
               </div>
-              <p class="text-sm font-bold text-slate-800">食事写真を撮影または選択</p>
-              <p class="text-xs text-slate-500 mt-1">タップしてカメラ起動 / アルバム選択</p>
 
-              <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
-                <button type="button" id="trigger-camera-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
-                  カメラで撮影
+              <!-- プレビュー表示 -->
+              <div id="preview-wrapper" class="hidden w-full h-full relative">
+                <img id="food-preview" src="" alt="食事プレビュー" class="w-full max-h-60 object-cover rounded-xl shadow-xs" />
+                <div id="scanning-overlay" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-[2px] rounded-xl flex flex-col items-center justify-center text-white">
+                  <div class="scanner-beam absolute left-3 right-3 h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399]"></div>
+                  <div class="w-8 h-8 border-3 border-emerald-400 border-t-transparent rounded-full animate-spin mb-2"></div>
+                  <p class="text-xs font-bold tracking-wide" id="scanning-status-text">AIが食材と栄養素を解析中...</p>
+                </div>
+                <button type="button" id="clear-image-btn" class="absolute top-2 right-2 bg-slate-900/70 hover:bg-slate-900 text-white rounded-full p-1.5 text-xs transition" title="画像をクリア">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
-                <button type="button" id="trigger-file-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold transition">
-                  画像を選択
-                </button>
               </div>
-            </div>
-
-            <!-- プレビュー表示 -->
-            <div id="preview-wrapper" class="hidden w-full h-full relative">
-              <img id="food-preview" src="" alt="食事プレビュー" class="w-full max-h-64 object-cover rounded-xl shadow-xs" />
-              <div id="scanning-overlay" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-[2px] rounded-xl flex flex-col items-center justify-center text-white">
-                <div class="scanner-beam absolute left-3 right-3 h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399]"></div>
-                <div class="w-8 h-8 border-3 border-emerald-400 border-t-transparent rounded-full animate-spin mb-2"></div>
-                <p class="text-xs font-bold tracking-wide">AIが食材と栄養素を解析中...</p>
-              </div>
-              <button type="button" id="clear-image-btn" class="absolute top-2 right-2 bg-slate-900/70 hover:bg-slate-900 text-white rounded-full p-1.5 text-xs transition" title="画像をクリア">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-              </button>
             </div>
           </div>
 
+          <!-- パネルB：バーコード（JANコード）スキャン -->
+          <div id="barcode-input-panel" class="hidden space-y-3">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-xs font-bold text-slate-800">パッケージのバーコード（JAN）読取</p>
+                  <p class="text-[11px] text-slate-500">コンビニ商品・プロテイン・飲料のバーコードをかざします</p>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-teal-100 text-teal-800">JAN-13/8</span>
+              </div>
+
+              <!-- ライブカメラビューコンテナ -->
+              <div id="barcode-camera-box" class="hidden relative rounded-xl overflow-hidden bg-slate-900 border border-slate-300">
+                <video id="barcode-video" class="w-full h-48 object-cover" playsinline muted></video>
+                <div id="html5-qr-reader" class="hidden w-full"></div>
+                <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <div class="w-3/4 h-20 border-2 border-emerald-400 rounded-lg shadow-[0_0_0_9999px_rgba(15,23,42,0.42)] relative">
+                    <div class="scanner-beam absolute left-1 right-1 h-0.5 bg-rose-400"></div>
+                  </div>
+                </div>
+                <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between text-[11px] text-white bg-slate-900/75 px-2.5 py-1 rounded-lg">
+                  <span id="barcode-scan-hint">バーコードを枠内に合わせてください</span>
+                  <button type="button" id="stop-barcode-cam-btn" class="text-rose-300 font-bold hover:text-white ml-2">停止</button>
+                </div>
+              </div>
+
+              <div class="flex gap-2">
+                <button type="button" id="start-barcode-cam-btn" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/></svg>
+                  カメラでバーコード読取
+                </button>
+                <button type="button" id="barcode-photo-btn" class="px-3 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold text-xs transition" title="バーコード写真から読み取り">
+                  画像から読取
+                </button>
+                <input type="file" id="barcode-file-input" accept="image/*" capture="environment" class="hidden" />
+              </div>
+
+              <!-- JANコード手入力検索 -->
+              <div class="pt-2 border-t border-slate-200/80">
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">または JANコード（数字8〜13桁）を直接入力</label>
+                <div class="flex gap-1.5">
+                  <input type="text" id="jan-code-input" inputmode="numeric" placeholder="例: 4902777308012" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono focus:outline-none focus:border-emerald-500" />
+                  <button type="button" id="lookup-jan-btn" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                    検索
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- パネルC：パッケージ裏面の「栄養成分表示ラベル」読み取り -->
+          <div id="label-input-panel" class="hidden space-y-3">
+            <div class="rounded-2xl border-2 border-dashed border-teal-300 bg-teal-50/40 p-5 text-center space-y-3">
+              <input type="file" id="label-camera-input" accept="image/*" capture="environment" class="hidden" />
+              <input type="file" id="label-file-input" accept="image/*" class="hidden" />
+
+              <div class="w-11 h-11 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center mx-auto">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              </div>
+              <div>
+                <p class="text-sm font-bold text-slate-800">パッケージ裏面の「栄養成分表示」を撮影</p>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                  熱量・たんぱく質・脂質・炭水化物・糖質・食物繊維・食塩相当量の表をAIが正確に読み取ります
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button type="button" id="trigger-label-cam-btn" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs transition">
+                  成分表をカメラで撮影
+                </button>
+                <button type="button" id="trigger-label-file-btn" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold transition">
+                  成分表画像を選択
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- パネルD：テキストで料理検索エリア -->
+          <div id="text-input-panel" class="hidden space-y-3">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <label for="food-text-query" class="block text-xs font-bold text-slate-700">料理名・食べた内容を自由に入力</label>
+              <textarea id="food-text-query" rows="2" placeholder="例：牛丼 並盛、サラダチキンと鮭おにぎり1個、天下一品 こってりラーメン" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 resize-none"></textarea>
+              <button type="button" id="analyze-text-btn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <span id="analyze-text-btn-label">AIで栄養素を調べる</span>
+              </button>
+              <div class="flex flex-wrap gap-1.5 pt-0.5">
+                <button type="button" class="quick-text-chip text-[11px] px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-400 text-slate-600 transition" data-query="牛丼 並盛">牛丼 並盛</button>
+                <button type="button" class="quick-text-chip text-[11px] px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-400 text-slate-600 transition" data-query="コンビニのサラダチキンとゆで卵2個">サラダチキン＋卵2個</button>
+                <button type="button" class="quick-text-chip text-[11px] px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-400 text-slate-600 transition" data-query="天下一品 こってりラーメン 並">天下一品 こってり</button>
+                <button type="button" class="quick-text-chip text-[11px] px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-400 text-slate-600 transition" data-query="ホエイプロテイン 1杯（水割り）">プロテイン 1杯</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- マイ定番メニュー（ワンタップ記録） -->
+          <div class="mt-4 pt-3.5 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+              <p class="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                <span class="text-amber-500">★</span> マイ定番（タップで即記録）
+              </p>
+              <span class="text-[10px] text-slate-400" id="favorites-count-label">0件</span>
+            </div>
+            <div id="favorites-list" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
           <!-- サンプル料理プリセット -->
-          <div class="mt-4">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">サンプル料理で即時テスト</p>
+          <div class="mt-3 pt-3 border-t border-slate-100">
+            <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">サンプル料理で即時テスト</p>
             <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-              <button type="button" class="sample-btn shrink-0 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-medium text-slate-700 transition" data-sample="salmon">
+              <button type="button" class="sample-btn shrink-0 px-3 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-[11px] font-medium text-slate-700 transition" data-sample="salmon">
                 鮭の塩焼き定食
               </button>
-              <button type="button" class="sample-btn shrink-0 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-medium text-slate-700 transition" data-sample="chicken">
+              <button type="button" class="sample-btn shrink-0 px-3 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-[11px] font-medium text-slate-700 transition" data-sample="chicken">
                 鶏むねサラダボウル
               </button>
-              <button type="button" class="sample-btn shrink-0 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-medium text-slate-700 transition" data-sample="ramen">
+              <button type="button" class="sample-btn shrink-0 px-3 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-[11px] font-medium text-slate-700 transition" data-sample="ramen">
                 味噌ラーメン・半チャーハン
               </button>
             </div>
@@ -212,21 +357,25 @@
           <!-- エラー表示 -->
           <div id="analysis-error" class="hidden mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700"></div>
 
-          <!-- AI解析結果カード -->
+          <!-- AI解析・バーコード検索結果カード -->
           <div id="analysis-result-card" class="hidden mt-4 pt-4 border-t border-slate-100 space-y-4">
             <div class="flex items-start justify-between gap-2">
               <div class="flex-1">
-                <label class="text-[11px] font-semibold text-slate-400">認識された料理名</label>
+                <div class="flex items-center gap-1.5">
+                  <label class="text-[11px] font-semibold text-slate-400">商品名・料理名</label>
+                  <span id="res-source-badge" class="hidden text-[10px] font-bold px-1.5 py-0.2 rounded bg-teal-50 text-teal-700 border border-teal-200"></span>
+                </div>
                 <input type="text" id="res-food-name" class="w-full font-bold text-slate-900 text-base bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 mt-0.5 focus:outline-none focus:border-emerald-500" />
               </div>
               <div class="w-24">
                 <label class="text-[11px] font-semibold text-slate-400">食べた量</label>
                 <select id="portion-multiplier" class="w-full font-bold text-slate-800 text-sm bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 mt-0.5 focus:outline-none focus:border-emerald-500">
-                  <option value="0.5">0.5人前</option>
-                  <option value="0.75">0.75人前</option>
-                  <option value="1" selected>1.0人前</option>
-                  <option value="1.25">1.25人前</option>
-                  <option value="1.5">1.5人前</option>
+                  <option value="0.5">0.5人前/個</option>
+                  <option value="0.75">0.75倍</option>
+                  <option value="1" selected>1.0人前/個</option>
+                  <option value="1.25">1.25倍</option>
+                  <option value="1.5">1.5倍</option>
+                  <option value="2">2.0倍</option>
                 </select>
               </div>
             </div>
@@ -288,7 +437,7 @@
             </div>
 
             <div>
-              <span class="text-[11px] font-semibold text-slate-400 block mb-1">AIが検出した主な食材</span>
+              <span class="text-[11px] font-semibold text-slate-400 block mb-1">内訳・補足情報</span>
               <div id="res-items-tags" class="flex flex-wrap gap-1.5"></div>
             </div>
 
@@ -296,6 +445,11 @@
               <span class="shrink-0 font-bold text-emerald-700">AI:</span>
               <p id="res-advice"></p>
             </div>
+
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+              <input type="checkbox" id="also-save-favorite-chk" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <span>同時に「マイ定番」にも保存する（次回からワンタップ記録）</span>
+            </label>
 
             <button type="button" id="save-meal-btn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
@@ -435,13 +589,172 @@
       <!-- 食事記録タイムライン -->
       <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 flex-1">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="font-bold text-slate-900 text-base">食事ログ</h3>
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">食事ログ</h3>
+            <p class="text-[11px] text-slate-400">「☆ 定番」を押すとマイ定番に保存できます</p>
+          </div>
           <span class="text-xs font-medium text-slate-400" id="meal-count-label">0件の記録</span>
         </div>
         <div id="meal-list" class="space-y-3"></div>
       </div>
     </section>
   </main>
+
+  <!-- ========================================================= -->
+  <!-- ビュー2：過去7日間・30日間の摂取カロリー＆体重推移グラフ画面 -->
+  <!-- ========================================================= -->
+  <section id="trends-view" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- 期間セレクター＆操作ヘッダー -->
+    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h2 class="font-extrabold text-slate-900 text-lg">摂取カロリー・体重の推移レポート</h2>
+        <p class="text-xs text-slate-500">日別の食事記録と体重データから長期のトレンドを可視化します</p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="inline-flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
+          <button type="button" id="range-7d-btn" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white shadow-2xs transition">過去7日間</button>
+          <button type="button" id="range-30d-btn" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">過去30日間</button>
+        </div>
+        <button type="button" id="trends-sync-weight-btn" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          体重同期
+        </button>
+      </div>
+    </div>
+
+    <!-- 4つの集計KPIカード -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4">
+        <span class="text-[11px] font-semibold text-slate-400 block">1日平均摂取カロリー（記録日）</span>
+        <div class="flex items-baseline gap-1 mt-1">
+          <span class="text-2xl font-extrabold text-slate-900" id="kpi-avg-cal">0</span>
+          <span class="text-xs text-slate-500 font-medium">kcal</span>
+        </div>
+        <p class="text-[11px] mt-1 font-medium" id="kpi-avg-cal-sub">目標: -- kcal</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4">
+        <span class="text-[11px] font-semibold text-slate-400 block">1日平均タンパク質（P）</span>
+        <div class="flex items-baseline gap-1 mt-1">
+          <span class="text-2xl font-extrabold text-blue-600" id="kpi-avg-protein">0</span>
+          <span class="text-xs text-slate-500 font-medium">g / 日</span>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-1" id="kpi-avg-protein-sub">目標: -- g</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4">
+        <span class="text-[11px] font-semibold text-slate-400 block">期間内の体重変化</span>
+        <div class="flex items-baseline gap-1 mt-1">
+          <span class="text-2xl font-extrabold text-emerald-600" id="kpi-weight-delta">--</span>
+          <span class="text-xs text-slate-500 font-medium">kg</span>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-1" id="kpi-weight-range">現在: -- kg</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4">
+        <span class="text-[11px] font-semibold text-slate-400 block">食事記録日数 / 目標達成日</span>
+        <div class="flex items-baseline gap-1 mt-1">
+          <span class="text-2xl font-extrabold text-slate-900" id="kpi-logged-days">0</span>
+          <span class="text-xs text-slate-500 font-medium" id="kpi-total-days">/ 7日</span>
+        </div>
+        <p class="text-[11px] text-emerald-700 font-semibold mt-1" id="kpi-on-target-days">目標カロリー内: 0日</p>
+      </div>
+    </div>
+
+    <!-- グラフ1：日別摂取カロリー推移 -->
+    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">摂取カロリー推移</h3>
+          <p class="text-xs text-slate-500">破線は1日の目標摂取カロリー（<span id="chart-goal-cal-label">2,500</span> kcal）です。バーをタップすると詳細を表示します。</p>
+        </div>
+        <div class="flex items-center gap-3 text-[11px] font-semibold">
+          <span class="inline-flex items-center gap-1 text-emerald-700"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span>目標内</span>
+          <span class="inline-flex items-center gap-1 text-rose-600"><span class="w-2.5 h-2.5 rounded-xs bg-rose-500"></span>目標超過</span>
+        </div>
+      </div>
+
+      <div id="chart-day-inspector" class="mb-3 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="font-bold text-slate-800" id="inspector-date">日付を選択またはホバー</span>
+        <div class="flex flex-wrap items-center gap-3 text-slate-600" id="inspector-values">
+          <span>棒グラフや折れ線グラフの点に触れるとその日の詳細が表示されます</span>
+        </div>
+      </div>
+
+      <div class="w-full overflow-x-auto">
+        <svg id="calorie-trend-svg" class="w-full h-56 select-none" viewBox="0 0 760 220" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+
+    <!-- グラフ2：体重推移 ＋ グラフ3：PFCバランス推移 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">体重推移グラフ</h3>
+            <p class="text-xs text-slate-500">Google Health連携および手動更新された体重の履歴</p>
+          </div>
+          <button type="button" id="trends-open-profile-btn" class="text-xs font-bold text-emerald-700 hover:underline">
+            + 体重を記録・同期
+          </button>
+        </div>
+        <div class="w-full">
+          <svg id="weight-trend-svg" class="w-full h-52 select-none" viewBox="0 0 520 200" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 flex flex-col justify-between">
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">期間平均 PFCバランス</h3>
+          <p class="text-xs text-slate-500 mb-4">記録された食事のエネルギー比率と目標比較</p>
+
+          <div class="space-y-4">
+            <div>
+              <div class="flex justify-between text-[11px] font-bold mb-1.5">
+                <span class="text-blue-600">P: <span id="pfc-ratio-p">0</span>%</span>
+                <span class="text-amber-600">F: <span id="pfc-ratio-f">0</span>%</span>
+                <span class="text-purple-600">C: <span id="pfc-ratio-c">0</span>%</span>
+              </div>
+              <div class="h-4 w-full rounded-full bg-slate-100 overflow-hidden flex">
+                <div id="pfc-stack-p" class="bg-blue-500 h-full transition-all duration-500" style="width: 33%"></div>
+                <div id="pfc-stack-f" class="bg-amber-500 h-full transition-all duration-500" style="width: 20%"></div>
+                <div id="pfc-stack-c" class="bg-purple-500 h-full transition-all duration-500" style="width: 47%"></div>
+              </div>
+            </div>
+
+            <div class="space-y-2.5 pt-2 border-t border-slate-100 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-slate-600 font-medium">タンパク質平均 / 目標</span>
+                <span class="font-bold text-slate-900"><span id="pfc-avg-p">0</span>g / <span id="pfc-target-p">150</span>g</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-600 font-medium">脂質平均 / 上限(20%)</span>
+                <span class="font-bold text-slate-900"><span id="pfc-avg-f">0</span>g / <span id="pfc-target-f">56</span>g</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-600 font-medium">炭水化物平均 / 目標</span>
+                <span class="font-bold text-slate-900"><span id="pfc-avg-c">0</span>g / <span id="pfc-target-c">350</span>g</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-600 font-medium">食物繊維平均 / 目標</span>
+                <span class="font-bold text-slate-900"><span id="pfc-avg-fiber">0</span>g / <span id="pfc-target-fiber">21</span>g</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-600 font-medium">食塩相当量平均 / 上限</span>
+                <span class="font-bold text-slate-900"><span id="pfc-avg-salt">0</span>g / <span id="pfc-target-salt">7.5</span>g</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 p-3 rounded-xl bg-emerald-50/80 border border-emerald-200/70 text-[11px] text-emerald-900 leading-relaxed" id="trends-ai-comment">
+          食事を記録すると、期間内の栄養傾向とアドバイスがここに表示されます。
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- モーダル1：身体情報・TDEE算出・Google Health連携 -->
   <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
@@ -455,7 +768,6 @@
       </div>
 
       <div class="space-y-4">
-        <!-- Google Health 連携パネル -->
         <div class="p-3.5 rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200/80">
           <div class="flex items-center justify-between gap-2 mb-2">
             <div class="flex items-center gap-2">
@@ -465,7 +777,7 @@
             <span id="modal-health-status" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">待機中</span>
           </div>
           <p class="text-[11px] text-slate-600 leading-relaxed mb-2.5">
-            Google Fit API（<code class="bg-white/80 px-1 rounded">com.google.weight</code>）から最新の体重データを取得し、TDEEと目標タンパク質（体重×1.5g）を自動再計算します。
+            Google Fit API（<code class="bg-white/80 px-1 rounded">com.google.weight</code>）から過去30日分の体重履歴を取得し、推移グラフとTDEE・目標タンパク質（体重×1.5g）に自動反映します。
           </p>
           <div class="flex flex-wrap gap-2">
             <button type="button" id="connect-google-health-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition">
@@ -484,7 +796,6 @@
           </div>
         </div>
 
-        <!-- 身体データ入力フォーム -->
         <form id="profile-form" class="space-y-3 text-sm">
           <div class="grid grid-cols-2 gap-3">
             <div>
@@ -532,7 +843,6 @@
             </select>
           </div>
 
-          <!-- TDEE リアルタイム算出プレビュー -->
           <div class="p-3.5 rounded-xl bg-slate-900 text-white space-y-2">
             <div class="flex justify-between items-center text-xs text-slate-300">
               <span>基礎代謝量 (BMR / ミフリン・セントジョール式)</span>
@@ -635,7 +945,7 @@
 
       <form id="settings-form" class="space-y-4 text-sm">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">1. Gemini API キー（食事写真のAI栄養解析用）</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">1. Gemini API キー（写真・成分表ラベル・テキストAI解析用）</label>
           <input type="password" id="gemini-api-key-input" autocomplete="off" placeholder="AIzaSy..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono" />
           <p class="text-[11px] text-slate-500 mt-1">
             Google AI Studio で取得したAPIキーを入力してください（GitHubのコードには保存されません）。
@@ -653,7 +963,6 @@
           </div>
         </div>
 
-        <!-- PWA ホーム画面追加ガイド -->
         <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-slate-700 space-y-1.5">
           <p class="font-bold text-emerald-900">スマホのホーム画面から起動する方法（PWA）</p>
           <p>・<b>Android (Chrome):</b> 右上メニュー「⋮」＞<b>「アプリをインストール」</b>または<b>「ホーム画面に追加」</b>をタップ</p>
@@ -705,9 +1014,9 @@
 
       const baseUrl = window.location.href.split('?')[0].split('#')[0];
       const manifest = {
-        name: 'NutriSnap AI - AI食事写真カロリー＆栄養管理',
+        name: 'NutriSnap AI - AI食事写真・バーコード・栄養管理',
         short_name: 'NutriSnap AI',
-        description: '食事写真からAIがカロリー・PFC・栄養素を自動解析し記録するPWAアプリ',
+        description: '料理写真・バーコード・成分表ラベルからAIがカロリーと栄養素を自動記録するPWAアプリ',
         start_url: baseUrl,
         scope: baseUrl.substring(0, baseUrl.lastIndexOf('/') + 1),
         display: 'standalone',
@@ -768,6 +1077,8 @@
       GOALS: 'nutrisnap_goals_v2',
       PROFILE: 'nutrisnap_profile_v2',
       WEIGHT_HISTORY: 'nutrisnap_weight_history_v2',
+      FAVORITES: 'nutrisnap_favorites_v1',
+      BARCODE_CACHE: 'nutrisnap_barcode_cache_v1',
       GEMINI_KEY: 'nutrisnap_gemini_api_key_v1',
       GOOGLE_CLIENT_ID: 'nutrisnap_google_client_id_v1'
     };
@@ -788,21 +1099,33 @@
         foodName: '鮭の塩焼き定食（玄米・味噌汁・冷奴）',
         calories: 585, protein: 34.5, fat: 15.2, carbs: 74.0, sugar: 68.5, fiber: 5.5, salt: 2.8,
         items: ['銀鮭の塩焼き', '玄米ご飯(150g)', 'わかめと豆腐の味噌汁', '冷奴', 'ほうれん草のお浸し'],
-        advice: '良質なタンパク質とDHA/EPAが豊富で、PFCバランスが非常に優秀な和定食です。'
+        advice: '良質なタンパク質とDHA/EPAが豊富で、PFCバランスが非常に優秀な和定食です。',
+        sourceLabel: 'サンプル'
       },
       chicken: {
         foodName: 'グリルチキンとアボカドのパワーサラダ',
         calories: 440, protein: 38.0, fat: 21.5, carbs: 22.0, sugar: 14.5, fiber: 7.5, salt: 1.6,
         items: ['鶏むね肉グリル(150g)', 'アボカド 1/2個', 'ゆで卵', 'ブロッコリー', 'ミックスリーフ'],
-        advice: '高タンパク・低糖質かつ食物繊維もしっかり摂れる理想的なボディメイク食です。'
+        advice: '高タンパク・低糖質かつ食物繊維もしっかり摂れる理想的なボディメイク食です。',
+        sourceLabel: 'サンプル'
       },
       ramen: {
         foodName: '濃厚味噌ラーメン＆半チャーハンセット',
         calories: 1180, protein: 36.0, fat: 44.5, carbs: 152.0, sugar: 144.0, fiber: 8.0, salt: 7.4,
         items: ['味噌ラーメン(中太麺)', 'チャーシュー2枚', 'もやし・コーン', '半チャーハン'],
-        advice: '糖質・脂質・塩分が高めです。スープを残すと塩分を約2.5gカットできます。'
+        advice: '糖質・脂質・塩分が高めです。スープを残すと塩分を約2.5gカットできます。',
+        sourceLabel: 'サンプル'
       }
     };
+
+    const LOCAL_QUICK_FOODS = [
+      { keywords: ['牛丼'], foodName: '牛丼（並盛）', calories: 635, protein: 20.0, fat: 20.5, carbs: 92.0, sugar: 89.0, fiber: 3.0, salt: 2.7, items: ['白米(250g)', '牛肉・玉ねぎ煮込み'], advice: '脂質と糖質がしっかり摂れます。サラダや味噌汁を添えるとバランスが整います。', sourceLabel: '簡易辞書' },
+      { keywords: ['天下一品', 'こってり'], foodName: '天下一品 こってりラーメン（並）', calories: 949, protein: 39.2, fat: 54.0, carbs: 76.5, sugar: 71.0, fiber: 5.5, salt: 7.2, items: ['中華麺', 'こってり鶏白湯スープ', 'チャーシュー', 'メンマ・ネギ'], advice: '高カロリー・高脂質なので、1日の他の食事で脂質を控えめに調整しましょう。', sourceLabel: '簡易辞書' },
+      { keywords: ['サラダチキン'], foodName: 'サラダチキン（プレーン 110g）', calories: 115, protein: 24.5, fat: 1.2, carbs: 0.5, sugar: 0.3, fiber: 0.0, salt: 1.5, items: ['鶏むね肉(110g)'], advice: '低脂質・高タンパクの優秀な減量サポート食品です。', sourceLabel: '簡易辞書' },
+      { keywords: ['プロテイン'], foodName: 'ホエイプロテイン（1杯・水割り）', calories: 118, protein: 22.0, fat: 1.5, carbs: 3.8, sugar: 3.2, fiber: 0.5, salt: 0.2, items: ['ホエイプロテインパウダー(30g)'], advice: '脂質を抑えつつ手軽にタンパク質を補給できます。', sourceLabel: '簡易辞書' },
+      { keywords: ['おにぎり', '鮭'], foodName: 'コンビニ手巻おにぎり（紅しゃけ）', calories: 178, protein: 5.4, fat: 1.6, carbs: 35.5, sugar: 34.2, fiber: 1.3, salt: 1.1, items: ['白米', '焼鮭ほぐし身', '海苔'], advice: '低脂質でトレーニング前後のエネルギー補給にも向いています。', sourceLabel: '簡易辞書' },
+      { keywords: ['カレー'], foodName: 'ポークカレーライス（1人前）', calories: 760, protein: 19.5, fat: 24.0, carbs: 112.0, sugar: 106.0, fiber: 5.5, salt: 3.3, items: ['白米(250g)', 'カレールウ', '豚肉・じゃがいも・人参・玉ねぎ'], advice: '糖質と脂質が高めなので、ご飯を少し減らすとカロリー調整しやすいです。', sourceLabel: '簡易辞書' }
+    ];
 
     function calculateTDEEData(profile) {
       const w = Number(profile.weight) || 70;
@@ -829,10 +1152,15 @@
       return { bmr, tdee, targetCalories, protein, fat, carbs, sugar, fiber, salt };
     }
 
+    let activeView = 'daily';
+    let trendRangeDays = 7;
     let selectedDate = getTodayStr();
     let selectedMealType = '昼食';
     let currentAnalysisBase = null;
     let currentPreviewDataUrl = null;
+    let barcodeStream = null;
+    let barcodeScanTimer = null;
+    let html5QrScanner = null;
 
     let userProfile = JSON.parse(localStorage.getItem(STORAGE_KEYS.PROFILE) || 'null') || { ...DEFAULT_PROFILE };
     let dailyGoals = JSON.parse(localStorage.getItem(STORAGE_KEYS.GOALS) || 'null') || (() => {
@@ -849,6 +1177,8 @@
     })();
     let mealLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGS) || '{}');
     let weightHistory = JSON.parse(localStorage.getItem(STORAGE_KEYS.WEIGHT_HISTORY) || '[]');
+    let favoriteMeals = JSON.parse(localStorage.getItem(STORAGE_KEYS.FAVORITES) || '[]');
+    let barcodeCache = JSON.parse(localStorage.getItem(STORAGE_KEYS.BARCODE_CACHE) || '{}');
 
     function getTodayStr() {
       const d = new Date();
@@ -870,10 +1200,17 @@
       return Number(parts[1]) + '月' + Number(parts[2]) + '日';
     }
 
+    function formatShortMonthDay(dateStr) {
+      const parts = dateStr.split('-');
+      return Number(parts[1]) + '/' + Number(parts[2]);
+    }
+
     function saveLogs() { localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(mealLogs)); }
     function saveGoals() { localStorage.setItem(STORAGE_KEYS.GOALS, JSON.stringify(dailyGoals)); }
     function saveProfile() { localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(userProfile)); }
     function saveWeightHistory() { localStorage.setItem(STORAGE_KEYS.WEIGHT_HISTORY, JSON.stringify(weightHistory)); }
+    function saveFavorites() { localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(favoriteMeals)); }
+    function saveBarcodeCache() { localStorage.setItem(STORAGE_KEYS.BARCODE_CACHE, JSON.stringify(barcodeCache)); }
 
     function checkApiKeyStatus() {
       const key = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
@@ -889,7 +1226,430 @@
     }
 
     // =========================================================
-    // 2. ダッシュボード＆TDEEバナー描画
+    // 1.5 メインビュー切替（日別記録 <-> 推移グラフ）
+    // =========================================================
+    function switchMainView(viewName) {
+      stopBarcodeCamera();
+      activeView = viewName;
+      const dailyView = document.getElementById('daily-view');
+      const trendsView = document.getElementById('trends-view');
+      const tabDaily = document.getElementById('nav-tab-daily');
+      const tabTrends = document.getElementById('nav-tab-trends');
+      const dateControls = document.getElementById('date-nav-controls');
+      const subHint = document.getElementById('nav-sub-hint');
+
+      if (viewName === 'daily') {
+        dailyView.classList.remove('hidden');
+        trendsView.classList.add('hidden');
+        dateControls.classList.remove('invisible');
+        tabDaily.className = 'px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs transition flex items-center gap-1.5';
+        tabTrends.className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+        subHint.textContent = '写真・バーコード・成分表ラベルから簡単記録';
+        renderDashboard();
+      } else {
+        dailyView.classList.add('hidden');
+        trendsView.classList.remove('hidden');
+        dateControls.classList.add('invisible');
+        tabTrends.className = 'px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs transition flex items-center gap-1.5';
+        tabDaily.className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+        subHint.textContent = '過去7日間・30日間のカロリーと体重トレンド';
+        renderTrendsView();
+      }
+    }
+
+    document.getElementById('nav-tab-daily').addEventListener('click', () => switchMainView('daily'));
+    document.getElementById('nav-tab-trends').addEventListener('click', () => switchMainView('trends'));
+
+    document.getElementById('range-7d-btn').addEventListener('click', () => {
+      trendRangeDays = 7;
+      document.getElementById('range-7d-btn').className = 'px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white shadow-2xs transition';
+      document.getElementById('range-30d-btn').className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      renderTrendsView();
+    });
+
+    document.getElementById('range-30d-btn').addEventListener('click', () => {
+      trendRangeDays = 30;
+      document.getElementById('range-30d-btn').className = 'px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white shadow-2xs transition';
+      document.getElementById('range-7d-btn').className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      renderTrendsView();
+    });
+
+    document.getElementById('trends-sync-weight-btn').addEventListener('click', syncFromGoogleFit);
+    document.getElementById('trends-open-profile-btn').addEventListener('click', openProfileModal);
+
+    // =========================================================
+    // 2. 推移レポート画面（7日・30日 SVGグラフ＆集計）
+    // =========================================================
+    function buildRangeSeries(days) {
+      const today = getTodayStr();
+      const weightMap = {};
+      weightHistory.forEach(w => { weightMap[w.date] = Number(w.weight); });
+
+      const series = [];
+      for (let i = days - 1; i >= 0; i--) {
+        const dStr = shiftDate(today, -i);
+        const meals = mealLogs[dStr] || [];
+        const sum = meals.reduce((acc, m) => {
+          acc.calories += Number(m.calories) || 0;
+          acc.protein += Number(m.protein) || 0;
+          acc.fat += Number(m.fat) || 0;
+          acc.carbs += Number(m.carbs) || 0;
+          acc.fiber += Number(m.fiber) || 0;
+          acc.salt += Number(m.salt) || 0;
+          return acc;
+        }, { calories: 0, protein: 0, fat: 0, carbs: 0, fiber: 0, salt: 0 });
+
+        series.push({
+          date: dStr,
+          label: formatShortMonthDay(dStr),
+          hasMeals: meals.length > 0,
+          mealCount: meals.length,
+          calories: Math.round(sum.calories),
+          protein: sum.protein,
+          fat: sum.fat,
+          carbs: sum.carbs,
+          fiber: sum.fiber,
+          salt: sum.salt,
+          weight: weightMap[dStr] !== undefined ? weightMap[dStr] : null
+        });
+      }
+      return series;
+    }
+
+    function updateInspectorForDay(dayItem) {
+      if (!dayItem) return;
+      document.getElementById('inspector-date').textContent = dayItem.date + ' (' + formatDisplayDate(dayItem.date) + ')';
+      const wText = dayItem.weight !== null ? (' / 体重: ' + dayItem.weight.toFixed(1) + 'kg') : '';
+      if (!dayItem.hasMeals) {
+        document.getElementById('inspector-values').innerHTML =
+          '<span class="text-slate-400">食事記録なし' + wText + '</span>';
+      } else {
+        document.getElementById('inspector-values').innerHTML =
+          '<span>摂取: <strong class="text-slate-900">' + dayItem.calories.toLocaleString() + ' kcal</strong></span>' +
+          '<span>P: <strong class="text-blue-600">' + dayItem.protein.toFixed(1) + 'g</strong></span>' +
+          '<span>F: <strong class="text-amber-600">' + dayItem.fat.toFixed(1) + 'g</strong></span>' +
+          '<span>C: <strong class="text-purple-600">' + dayItem.carbs.toFixed(1) + 'g</strong></span>' +
+          (dayItem.weight !== null ? '<span>体重: <strong class="text-emerald-700">' + dayItem.weight.toFixed(1) + 'kg</strong></span>' : '');
+      }
+    }
+
+    function renderTrendsView() {
+      const series = buildRangeSeries(trendRangeDays);
+      const goalCal = Number(dailyGoals.calories) || 2500;
+      document.getElementById('chart-goal-cal-label').textContent = goalCal.toLocaleString();
+
+      const loggedDays = series.filter(d => d.hasMeals);
+      const loggedCount = loggedDays.length;
+      const totalCal = loggedDays.reduce((s, d) => s + d.calories, 0);
+      const totalP = loggedDays.reduce((s, d) => s + d.protein, 0);
+      const totalF = loggedDays.reduce((s, d) => s + d.fat, 0);
+      const totalC = loggedDays.reduce((s, d) => s + d.carbs, 0);
+      const totalFiber = loggedDays.reduce((s, d) => s + d.fiber, 0);
+      const totalSalt = loggedDays.reduce((s, d) => s + d.salt, 0);
+
+      const avgCal = loggedCount > 0 ? Math.round(totalCal / loggedCount) : 0;
+      const avgP = loggedCount > 0 ? (totalP / loggedCount) : 0;
+      const avgF = loggedCount > 0 ? (totalF / loggedCount) : 0;
+      const avgC = loggedCount > 0 ? (totalC / loggedCount) : 0;
+      const avgFiber = loggedCount > 0 ? (totalFiber / loggedCount) : 0;
+      const avgSalt = loggedCount > 0 ? (totalSalt / loggedCount) : 0;
+
+      const onTargetCount = loggedDays.filter(d => d.calories <= goalCal).length;
+
+      document.getElementById('kpi-avg-cal').textContent = avgCal.toLocaleString();
+      const calDiff = avgCal - goalCal;
+      document.getElementById('kpi-avg-cal-sub').textContent = loggedCount > 0
+        ? ('目標 ' + goalCal.toLocaleString() + 'kcal 比: ' + (calDiff > 0 ? '+' : '') + calDiff.toLocaleString() + 'kcal')
+        : ('目標: ' + goalCal.toLocaleString() + ' kcal');
+
+      document.getElementById('kpi-avg-protein').textContent = avgP.toFixed(1);
+      document.getElementById('kpi-avg-protein-sub').textContent = '目標: ' + dailyGoals.protein + 'g (体重×1.5g)';
+
+      document.getElementById('kpi-logged-days').textContent = loggedCount;
+      document.getElementById('kpi-total-days').textContent = '/ ' + trendRangeDays + '日';
+      document.getElementById('kpi-on-target-days').textContent = '目標カロリー内: ' + onTargetCount + '日';
+
+      const weightPoints = series.filter(d => d.weight !== null);
+      if (weightPoints.length >= 2) {
+        const firstW = weightPoints[0].weight;
+        const lastW = weightPoints[weightPoints.length - 1].weight;
+        const deltaW = (lastW - firstW).toFixed(1);
+        const deltaEl = document.getElementById('kpi-weight-delta');
+        deltaEl.textContent = (deltaW > 0 ? '+' : '') + deltaW;
+        deltaEl.className = Number(deltaW) <= 0 ? 'text-2xl font-extrabold text-emerald-600' : 'text-2xl font-extrabold text-amber-600';
+        document.getElementById('kpi-weight-range').textContent = firstW.toFixed(1) + 'kg → ' + lastW.toFixed(1) + 'kg';
+      } else if (weightPoints.length === 1) {
+        document.getElementById('kpi-weight-delta').textContent = '0.0';
+        document.getElementById('kpi-weight-range').textContent = '記録: ' + weightPoints[0].weight.toFixed(1) + 'kg';
+      } else {
+        document.getElementById('kpi-weight-delta').textContent = '--';
+        document.getElementById('kpi-weight-range').textContent = '現在設定: ' + Number(userProfile.weight).toFixed(1) + 'kg';
+      }
+
+      const pCal = avgP * 4;
+      const fCal = avgF * 9;
+      const cCal = avgC * 4;
+      const macroCalSum = Math.max(1, pCal + fCal + cCal);
+      const pPct = loggedCount > 0 ? Math.round((pCal / macroCalSum) * 100) : 0;
+      const fPct = loggedCount > 0 ? Math.round((fCal / macroCalSum) * 100) : 0;
+      const cPct = loggedCount > 0 ? Math.max(0, 100 - pPct - fPct) : 0;
+
+      document.getElementById('pfc-ratio-p').textContent = pPct;
+      document.getElementById('pfc-ratio-f').textContent = fPct;
+      document.getElementById('pfc-ratio-c').textContent = cPct;
+      document.getElementById('pfc-stack-p').style.width = (loggedCount > 0 ? pPct : 33) + '%';
+      document.getElementById('pfc-stack-f').style.width = (loggedCount > 0 ? fPct : 20) + '%';
+      document.getElementById('pfc-stack-c').style.width = (loggedCount > 0 ? cPct : 47) + '%';
+
+      document.getElementById('pfc-avg-p').textContent = avgP.toFixed(1);
+      document.getElementById('pfc-target-p').textContent = dailyGoals.protein;
+      document.getElementById('pfc-avg-f').textContent = avgF.toFixed(1);
+      document.getElementById('pfc-target-f').textContent = dailyGoals.fat;
+      document.getElementById('pfc-avg-c').textContent = avgC.toFixed(1);
+      document.getElementById('pfc-target-c').textContent = dailyGoals.carbs;
+      document.getElementById('pfc-avg-fiber').textContent = avgFiber.toFixed(1);
+      document.getElementById('pfc-target-fiber').textContent = dailyGoals.fiber || 21;
+      document.getElementById('pfc-avg-salt').textContent = avgSalt.toFixed(1);
+      document.getElementById('pfc-target-salt').textContent = dailyGoals.salt || 7.5;
+
+      const commentEl = document.getElementById('trends-ai-comment');
+      if (loggedCount === 0) {
+        commentEl.textContent = 'まだ期間内の食事データがありません。「日別の食事記録」から食事を追加すると自動でグラフと栄養評価が生成されます。';
+      } else {
+        const msgs = [];
+        if (avgP >= dailyGoals.protein * 0.9) msgs.push('タンパク質は目標（' + dailyGoals.protein + 'g）に近い理想的な水準を維持できています。');
+        else msgs.push('タンパク質が目標よりやや少なめ（平均 ' + avgP.toFixed(1) + 'g）です。鶏むね肉やプロテインを1品足すと達成しやすくなります。');
+        if (fPct <= 22) msgs.push('脂質比率も約' + fPct + '%と目標の20%ラインにしっかり抑えられています。');
+        else msgs.push('脂質比率が' + fPct + '%とやや高めです。揚げ物や麺類のスープ量を意識するとさらに改善します。');
+        commentEl.textContent = msgs.join(' ');
+      }
+
+      updateInspectorForDay(series[series.length - 1]);
+      renderCalorieTrendChart(series, goalCal);
+      renderWeightTrendChart(series);
+    }
+
+    function renderCalorieTrendChart(series, goalCal) {
+      const svg = document.getElementById('calorie-trend-svg');
+      const W = 760;
+      const H = 220;
+      const padL = 48;
+      const padR = 16;
+      const padT = 18;
+      const padB = 32;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const maxDataCal = Math.max.apply(null, series.map(d => d.calories));
+      const yMax = Math.max(goalCal * 1.25, maxDataCal * 1.15, 1000);
+
+      const getY = (val) => padT + plotH - (val / yMax) * plotH;
+      const goalY = getY(goalCal);
+
+      let html = '';
+      [0, 0.5, 1].forEach(ratio => {
+        const val = Math.round(yMax * ratio);
+        const y = getY(val);
+        html += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="#e2e8f0" stroke-width="1" />';
+        html += '<text x="' + (padL - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" fill="#94a3b8" font-size="10" font-weight="600">' + val + '</text>';
+      });
+
+      const count = series.length;
+      const slotW = plotW / count;
+      const barW = Math.max(6, Math.min(34, slotW * 0.62));
+
+      series.forEach((d, idx) => {
+        const cx = padL + slotW * idx + slotW / 2;
+        const x = cx - barW / 2;
+        const barH = (d.calories / yMax) * plotH;
+        const fill = !d.hasMeals ? '#e2e8f0' : (d.calories > goalCal ? '#f43f5e' : '#10b981');
+        const displayH = d.hasMeals ? Math.max(3, barH) : 3;
+        const displayY = padT + plotH - displayH;
+
+        html += '<g class="cursor-pointer" data-day-idx="' + idx + '">';
+        html += '<rect x="' + (padL + slotW * idx) + '" y="' + padT + '" width="' + slotW + '" height="' + plotH + '" fill="transparent" />';
+        html += '<rect x="' + x + '" y="' + displayY + '" width="' + barW + '" height="' + displayH + '" rx="4" fill="' + fill + '" opacity="0.9" />';
+
+        if (count <= 7 && d.hasMeals) {
+          html += '<text x="' + cx + '" y="' + Math.max(12, displayY - 5) + '" text-anchor="middle" fill="#334155" font-size="10" font-weight="700">' + d.calories + '</text>';
+        }
+        if (count <= 7 || idx % 5 === 0 || idx === count - 1) {
+          html += '<text x="' + cx + '" y="' + (H - 10) + '" text-anchor="middle" fill="#64748b" font-size="10" font-weight="600">' + d.label + '</text>';
+        }
+        html += '</g>';
+      });
+
+      html += '<line x1="' + padL + '" y1="' + goalY + '" x2="' + (W - padR) + '" y2="' + goalY + '" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="5,4" />';
+      html += '<rect x="' + (W - padR - 86) + '" y="' + Math.max(2, goalY - 16) + '" width="86" height="15" rx="4" fill="#0f172a" />';
+      html += '<text x="' + (W - padR - 43) + '" y="' + Math.max(12, goalY - 5.5) + '" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700">目標 ' + goalCal + 'kcal</text>';
+
+      svg.innerHTML = html;
+
+      svg.querySelectorAll('[data-day-idx]').forEach(el => {
+        const idx = Number(el.getAttribute('data-day-idx'));
+        el.addEventListener('mouseenter', () => updateInspectorForDay(series[idx]));
+        el.addEventListener('click', () => updateInspectorForDay(series[idx]));
+      });
+    }
+
+    function renderWeightTrendChart(series) {
+      const svg = document.getElementById('weight-trend-svg');
+      const W = 520;
+      const H = 200;
+      const padL = 46;
+      const padR = 18;
+      const padT = 20;
+      const padB = 30;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const validPts = series
+        .map((d, idx) => ({ idx, date: d.date, label: d.label, weight: d.weight, raw: d }))
+        .filter(p => p.weight !== null);
+
+      if (validPts.length === 0) {
+        svg.innerHTML =
+          '<rect x="' + padL + '" y="' + padT + '" width="' + plotW + '" height="' + plotH + '" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-dasharray="4,4" />' +
+          '<text x="' + (W / 2) + '" y="' + (H / 2 - 4) + '" text-anchor="middle" fill="#64748b" font-size="12" font-weight="700">期間内の体重データがまだありません</text>' +
+          '<text x="' + (W / 2) + '" y="' + (H / 2 + 15) + '" text-anchor="middle" fill="#94a3b8" font-size="10">「体重同期」または「+ 体重を記録・同期」から追加できます</text>';
+        return;
+      }
+
+      const weights = validPts.map(p => p.weight);
+      const minW = Math.min.apply(null, weights) - 1.0;
+      const maxW = Math.max.apply(null, weights) + 1.0;
+      const rangeW = Math.max(1, maxW - minW);
+
+      const getX = (idx) => padL + (series.length <= 1 ? plotW / 2 : (idx / (series.length - 1)) * plotW);
+      const getY = (w) => padT + plotH - ((w - minW) / rangeW) * plotH;
+
+      let html = '';
+      [0, 0.5, 1].forEach(ratio => {
+        const val = minW + rangeW * ratio;
+        const y = getY(val);
+        html += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="#e2e8f0" stroke-width="1" />';
+        html += '<text x="' + (padL - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" fill="#94a3b8" font-size="10" font-weight="600">' + val.toFixed(1) + '</text>';
+      });
+
+      series.forEach((d, idx) => {
+        if (series.length <= 7 || idx % 6 === 0 || idx === series.length - 1) {
+          html += '<text x="' + getX(idx) + '" y="' + (H - 8) + '" text-anchor="middle" fill="#64748b" font-size="10" font-weight="600">' + d.label + '</text>';
+        }
+      });
+
+      const coords = validPts.map(p => ({ x: getX(p.idx), y: getY(p.weight), pt: p }));
+      if (coords.length >= 2) {
+        const linePath = coords.map((c, i) => (i === 0 ? 'M' : 'L') + c.x.toFixed(1) + ',' + c.y.toFixed(1)).join(' ');
+        const areaPath = linePath + ' L' + coords[coords.length - 1].x.toFixed(1) + ',' + (padT + plotH) + ' L' + coords[0].x.toFixed(1) + ',' + (padT + plotH) + ' Z';
+        html += '<path d="' + areaPath + '" fill="#10b981" opacity="0.12" />';
+        html += '<path d="' + linePath + '" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />';
+      }
+
+      coords.forEach((c, i) => {
+        html += '<g class="cursor-pointer" data-w-idx="' + i + '">';
+        html += '<circle cx="' + c.x + '" cy="' + c.y + '" r="4.5" fill="#ffffff" stroke="#059669" stroke-width="2.5" />';
+        if (coords.length <= 10 || i === 0 || i === coords.length - 1) {
+          html += '<text x="' + c.x + '" y="' + Math.max(12, c.y - 8) + '" text-anchor="middle" fill="#065f46" font-size="10" font-weight="700">' + c.pt.weight.toFixed(1) + '</text>';
+        }
+        html += '</g>';
+      });
+
+      svg.innerHTML = html;
+
+      svg.querySelectorAll('[data-w-idx]').forEach(el => {
+        const i = Number(el.getAttribute('data-w-idx'));
+        el.addEventListener('mouseenter', () => updateInspectorForDay(coords[i].pt.raw));
+        el.addEventListener('click', () => updateInspectorForDay(coords[i].pt.raw));
+      });
+    }
+
+    // =========================================================
+    // 3. マイ定番メニューの描画・追加・ワンタップ記録
+    // =========================================================
+    function renderFavorites() {
+      const container = document.getElementById('favorites-list');
+      const countEl = document.getElementById('favorites-count-label');
+      countEl.textContent = favoriteMeals.length + '件';
+
+      if (favoriteMeals.length === 0) {
+        container.innerHTML = '<p class="text-[11px] text-slate-400">食事ログの「☆ 定番」を押すとここに登録されます</p>';
+        return;
+      }
+
+      container.innerHTML = favoriteMeals.map(function(fav) {
+        return '<div class="inline-flex items-center rounded-full bg-amber-50/90 border border-amber-200/90 text-xs overflow-hidden">' +
+          '<button type="button" onclick="quickLogFavorite(\'' + fav.id + '\')" class="px-2.5 py-1 hover:bg-amber-100/80 text-slate-800 font-semibold flex items-center gap-1.5 transition" title="タップして今日の' + escapeHtml(selectedMealType) + 'に記録">' +
+            '<span class="truncate max-w-[145px]">' + escapeHtml(fav.foodName) + '</span>' +
+            '<span class="text-[10px] font-bold text-emerald-700">' + Math.round(fav.calories) + 'kcal</span>' +
+          '</button>' +
+          '<button type="button" onclick="removeFavorite(\'' + fav.id + '\')" class="px-2 py-1 text-slate-400 hover:text-rose-600 hover:bg-amber-100/50 text-[10px] transition" title="定番から削除">✕</button>' +
+        '</div>';
+      }).join('');
+    }
+
+    function addMealToFavorites(mealObj) {
+      const normalizedName = (mealObj.foodName || '').trim();
+      if (!normalizedName) return;
+      const existingIdx = favoriteMeals.findIndex(f => f.foodName === normalizedName);
+      const favEntry = {
+        id: existingIdx >= 0 ? favoriteMeals[existingIdx].id : 'fav_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        foodName: normalizedName,
+        calories: Number(mealObj.calories) || 0,
+        protein: Number(mealObj.protein) || 0,
+        fat: Number(mealObj.fat) || 0,
+        carbs: Number(mealObj.carbs) || 0,
+        sugar: Number(mealObj.sugar) || 0,
+        fiber: Number(mealObj.fiber) || 0,
+        salt: Number(mealObj.salt) || 0
+      };
+      if (existingIdx >= 0) favoriteMeals[existingIdx] = favEntry;
+      else favoriteMeals.unshift(favEntry);
+      saveFavorites();
+      renderFavorites();
+      renderDashboard();
+    }
+
+    window.addLoggedMealToFavorite = function(mealId) {
+      const dayMeals = mealLogs[selectedDate] || [];
+      const target = dayMeals.find(m => m.id === mealId);
+      if (!target) return;
+      addMealToFavorites(target);
+    };
+
+    window.removeFavorite = function(favId) {
+      favoriteMeals = favoriteMeals.filter(f => f.id !== favId);
+      saveFavorites();
+      renderFavorites();
+      renderDashboard();
+    };
+
+    window.quickLogFavorite = function(favId) {
+      const fav = favoriteMeals.find(f => f.id === favId);
+      if (!fav) return;
+      const now = new Date();
+      const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      const entry = {
+        id: 'meal_' + Date.now(),
+        mealType: selectedMealType,
+        time: timeStr,
+        foodName: fav.foodName,
+        calories: fav.calories,
+        protein: fav.protein,
+        fat: fav.fat,
+        carbs: fav.carbs,
+        sugar: fav.sugar,
+        fiber: fav.fiber,
+        salt: fav.salt,
+        image: null
+      };
+      if (!mealLogs[selectedDate]) mealLogs[selectedDate] = [];
+      mealLogs[selectedDate].unshift(entry);
+      saveLogs();
+      renderDashboard();
+    };
+
+    // =========================================================
+    // 4. 日別ダッシュボード＆TDEEバナー描画
     // =========================================================
     function renderDashboard() {
       const label = formatDisplayDate(selectedDate);
@@ -978,7 +1738,7 @@
         listEl.innerHTML =
           '<div class="py-10 text-center border border-dashed border-slate-200 rounded-2xl bg-slate-50/50">' +
           '<p class="text-sm font-semibold text-slate-600">まだ食事が記録されていません</p>' +
-          '<p class="text-xs text-slate-400 mt-1">左のカメラ・画像アップロードから食事を追加しましょう</p>' +
+          '<p class="text-xs text-slate-400 mt-1">左の「料理写真」「バーコード」「成分表ラベル」「テキスト」「マイ定番」から追加しましょう</p>' +
           '</div>';
         return;
       }
@@ -991,9 +1751,14 @@
       };
 
       listEl.innerHTML = meals.map(function(meal) {
+        const isFav = favoriteMeals.some(f => f.foodName === meal.foodName);
         const imgHtml = meal.image
           ? '<img src="' + meal.image + '" alt="' + escapeHtml(meal.foodName) + '" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-100" />'
           : '<div class="w-16 h-16 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 text-xs font-bold">MEAL</div>';
+
+        const favBtnHtml = isFav
+          ? '<span class="text-[11px] font-bold text-amber-600 px-1.5 py-0.5 rounded bg-amber-50">★ 定番済</span>'
+          : '<button type="button" onclick="addLoggedMealToFavorite(\'' + meal.id + '\')" class="text-[11px] font-semibold text-slate-500 hover:text-amber-600 transition px-1.5 py-0.5 rounded hover:bg-amber-50" title="マイ定番に登録">☆ 定番</button>';
 
         return '<div class="flex items-center gap-3.5 p-3 rounded-xl border border-slate-200/80 hover:border-slate-300 bg-white transition group">' +
           imgHtml +
@@ -1011,12 +1776,15 @@
               '<span>塩 ' + Number(meal.salt || 0).toFixed(1) + 'g</span>' +
             '</div>' +
           '</div>' +
-          '<div class="text-right shrink-0 flex flex-col items-end gap-1.5">' +
+          '<div class="text-right shrink-0 flex flex-col items-end gap-1">' +
             '<div>' +
               '<span class="font-extrabold text-slate-900 text-base">' + Math.round(meal.calories) + '</span>' +
               '<span class="text-[11px] text-slate-400">kcal</span>' +
             '</div>' +
-            '<button type="button" onclick="deleteMeal(\'' + meal.id + '\')" class="text-xs text-slate-400 hover:text-rose-600 transition px-1.5 py-0.5 rounded" title="削除">削除</button>' +
+            '<div class="flex items-center gap-1">' +
+              favBtnHtml +
+              '<button type="button" onclick="deleteMeal(\'' + meal.id + '\')" class="text-[11px] text-slate-400 hover:text-rose-600 transition px-1.5 py-0.5 rounded" title="削除">削除</button>' +
+            '</div>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -1036,10 +1804,346 @@
     };
 
     // =========================================================
-    // 3. 画像アップロード & Gemini Vision API 直接呼び出し
+    // 5. 4モード切替（料理写真 / バーコード / 成分表ラベル / テキスト）
+    // =========================================================
+    const modeBtns = {
+      photo: document.getElementById('mode-photo-btn'),
+      barcode: document.getElementById('mode-barcode-btn'),
+      label: document.getElementById('mode-label-btn'),
+      text: document.getElementById('mode-text-btn')
+    };
+    const modePanels = {
+      photo: document.getElementById('photo-input-panel'),
+      barcode: document.getElementById('barcode-input-panel'),
+      label: document.getElementById('label-input-panel'),
+      text: document.getElementById('text-input-panel')
+    };
+
+    function switchInputMode(mode) {
+      if (mode !== 'barcode') stopBarcodeCamera();
+      Object.keys(modeBtns).forEach(k => {
+        if (k === mode) {
+          modeBtns[k].className = 'py-1.5 px-1 rounded-lg bg-emerald-600 text-white shadow-2xs transition text-center';
+          modePanels[k].classList.remove('hidden');
+        } else {
+          modeBtns[k].className = 'py-1.5 px-1 rounded-lg text-emerald-800 hover:bg-white/70 transition text-center';
+          modePanels[k].classList.add('hidden');
+        }
+      });
+      document.getElementById('analysis-error').classList.add('hidden');
+    }
+
+    modeBtns.photo.addEventListener('click', () => switchInputMode('photo'));
+    modeBtns.barcode.addEventListener('click', () => switchInputMode('barcode'));
+    modeBtns.label.addEventListener('click', () => switchInputMode('label'));
+    modeBtns.text.addEventListener('click', () => switchInputMode('text'));
+
+    // =========================================================
+    // 6. バーコード（JANコード）スキャン＆2段階商品検索
+    // =========================================================
+    function stopBarcodeCamera() {
+      if (barcodeScanTimer) {
+        clearInterval(barcodeScanTimer);
+        barcodeScanTimer = null;
+      }
+      if (barcodeStream) {
+        barcodeStream.getTracks().forEach(t => t.stop());
+        barcodeStream = null;
+      }
+      if (html5QrScanner) {
+        try {
+          html5QrScanner.stop().then(() => html5QrScanner.clear()).catch(() => {});
+        } catch (e) {}
+        html5QrScanner = null;
+      }
+      document.getElementById('barcode-camera-box').classList.add('hidden');
+      document.getElementById('barcode-video').classList.remove('hidden');
+      document.getElementById('html5-qr-reader').classList.add('hidden');
+    }
+
+    async function startBarcodeCamera() {
+      const errEl = document.getElementById('analysis-error');
+      errEl.classList.add('hidden');
+      stopBarcodeCamera();
+
+      const box = document.getElementById('barcode-camera-box');
+      const video = document.getElementById('barcode-video');
+      const hintEl = document.getElementById('barcode-scan-hint');
+      box.classList.remove('hidden');
+
+      // 1) Android Chrome等の高速ネイティブ BarcodeDetector API を優先使用
+      if ('BarcodeDetector' in window) {
+        try {
+          const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
+          barcodeStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
+          video.srcObject = barcodeStream;
+          await video.play();
+          hintEl.textContent = 'バーコードを枠内に合わせてください...';
+
+          barcodeScanTimer = setInterval(async () => {
+            if (!video || video.readyState < 2) return;
+            try {
+              const codes = await detector.detect(video);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                const code = codes[0].rawValue.trim();
+                stopBarcodeCamera();
+                document.getElementById('jan-code-input').value = code;
+                await lookupBarcodeProduct(code);
+              }
+            } catch (e) {}
+          }, 280);
+          return;
+        } catch (err) {
+          // ネイティブ失敗時は下のhtml5-qrcodeへフォールバック
+        }
+      }
+
+      // 2) html5-qrcode フォールバック（iOS Safari等）
+      if (window.Html5Qrcode) {
+        try {
+          video.classList.add('hidden');
+          const qrDiv = document.getElementById('html5-qr-reader');
+          qrDiv.classList.remove('hidden');
+          html5QrScanner = new Html5Qrcode('html5-qr-reader');
+          await html5QrScanner.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: { width: 240, height: 110 } },
+            async (decodedText) => {
+              const code = decodedText.trim();
+              stopBarcodeCamera();
+              document.getElementById('jan-code-input').value = code;
+              await lookupBarcodeProduct(code);
+            },
+            () => {}
+          );
+          return;
+        } catch (err) {
+          stopBarcodeCamera();
+          errEl.textContent = 'カメラの起動に失敗しました。ブラウザのカメラ権限を許可するか、「画像から読取」またはJANコード手入力をお試しください。';
+          errEl.classList.remove('hidden');
+          return;
+        }
+      }
+
+      stopBarcodeCamera();
+      errEl.textContent = 'お使いのブラウザはライブバーコード検出に未対応です。「画像から読取」またはJANコード手入力をご利用ください。';
+      errEl.classList.remove('hidden');
+    }
+
+    document.getElementById('start-barcode-cam-btn').addEventListener('click', startBarcodeCamera);
+    document.getElementById('stop-barcode-cam-btn').addEventListener('click', stopBarcodeCamera);
+
+    // バーコード画像ファイルからJAN読取
+    document.getElementById('barcode-photo-btn').addEventListener('click', () => {
+      document.getElementById('barcode-file-input').click();
+    });
+
+    document.getElementById('barcode-file-input').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const errEl = document.getElementById('analysis-error');
+      errEl.classList.add('hidden');
+
+      // 1) BarcodeDetector で画像から検出
+      if ('BarcodeDetector' in window) {
+        try {
+          const bitmap = await createImageBitmap(file);
+          const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
+          const codes = await detector.detect(bitmap);
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            const code = codes[0].rawValue.trim();
+            document.getElementById('jan-code-input').value = code;
+            await lookupBarcodeProduct(code);
+            return;
+          }
+        } catch (err) {}
+      }
+
+      // 2) Gemini Vision API で画像内のJAN番号と商品名を読み取るフォールバック
+      const apiKey = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
+      if (!apiKey) {
+        errEl.textContent = 'バーコードを読み取れませんでした。数字を下のJANコード欄に直接入力して検索してください。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const dataUrl = await resizeImageToDataUrl(file, 960);
+      await analyzeBarcodeOrPackageImageWithGemini(dataUrl);
+    });
+
+    document.getElementById('lookup-jan-btn').addEventListener('click', () => {
+      const code = document.getElementById('jan-code-input').value.trim();
+      lookupBarcodeProduct(code);
+    });
+
+    async function lookupBarcodeProduct(janCode) {
+      const cleaned = (janCode || '').replace(/[^0-9]/g, '');
+      const errEl = document.getElementById('analysis-error');
+      if (!cleaned) {
+        errEl.textContent = '有効なJANコード（数字）を入力してください。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      currentPreviewDataUrl = null;
+
+      // ローカルキャッシュ確認
+      if (barcodeCache[cleaned]) {
+        populateAnalysisResult(barcodeCache[cleaned]);
+        return;
+      }
+
+      const lookupBtn = document.getElementById('lookup-jan-btn');
+      lookupBtn.disabled = true;
+      lookupBtn.textContent = '検索中...';
+
+      try {
+        // 第1段階：Open Food Facts API (無料・キー不要)
+        const offRes = await fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(cleaned) + '.json');
+        let foundProduct = null;
+
+        if (offRes.ok) {
+          const offData = await offRes.json();
+          if (offData.status === 1 && offData.product) {
+            const p = offData.product;
+            const n = p.nutriments || {};
+            const name = p.product_name_ja || p.product_name || p.generic_name || '';
+
+            // 1食あたり(serving)があれば優先、なければ100gあたりを使用
+            const hasServing = n['energy-kcal_serving'] !== undefined || n['proteins_serving'] !== undefined;
+            const suffix = hasServing ? '_serving' : '_100g';
+            const unitLabel = hasServing ? (p.serving_size || '1食分') : '100gあたり';
+
+            const kcal = Number(n['energy-kcal' + suffix] || (n['energy' + suffix] ? Number(n['energy' + suffix]) / 4.184 : 0));
+            const prot = Number(n['proteins' + suffix] || 0);
+            const fat = Number(n['fat' + suffix] || 0);
+            const carbs = Number(n['carbohydrates' + suffix] || 0);
+            const sugar = Number(n['sugars' + suffix] || Math.round(carbs * 0.85 * 10) / 10);
+            const fiber = Number(n['fiber' + suffix] || 0);
+            const salt = Number(n['salt' + suffix] || (n['sodium' + suffix] ? Number(n['sodium' + suffix]) * 2.54 : 0));
+
+            if (name && (kcal > 0 || prot > 0 || carbs > 0)) {
+              foundProduct = {
+                foodName: name + '（' + unitLabel + '）',
+                calories: Math.round(kcal),
+                protein: Math.round(prot * 10) / 10,
+                fat: Math.round(fat * 10) / 10,
+                carbs: Math.round(carbs * 10) / 10,
+                sugar: Math.round(sugar * 10) / 10,
+                fiber: Math.round(fiber * 10) / 10,
+                salt: Math.round(salt * 100) / 100,
+                items: ['JAN: ' + cleaned, '基準量: ' + unitLabel],
+                advice: 'バーコードデータベース（Open Food Facts）から栄養成分を取得しました。食べた量に合わせて倍率を調整してください。',
+                sourceLabel: 'JAN DB'
+              };
+            }
+          }
+        }
+
+        if (foundProduct) {
+          barcodeCache[cleaned] = foundProduct;
+          saveBarcodeCache();
+          populateAnalysisResult(foundProduct);
+          return;
+        }
+
+        // 第2段階：Open Food Factsに未登録の日本商品は Gemini API でJANコードから検索補完
+        const apiKey = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
+        if (!apiKey) {
+          errEl.innerHTML = 'JANコード <b>' + escapeHtml(cleaned) + '</b> はオープンDBに未登録でした。「成分表ラベル」タブからパッケージ裏面の栄養成分表示を撮影すると正確に読み取れます。';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const promptText = [
+          'あなたは日本の食品・栄養データベースAIです。日本のJANコード（バーコード番号）「' + cleaned + '」に該当する市販食品・飲料・プロテイン・コンビニ商品を特定し、1個（または1食分）あたりの標準的な栄養成分表示を以下のJSON形式のみで返答してください。もし特定できない場合は foodName に "未特定商品 (JAN: ' + cleaned + ')" と入れてください。',
+          '{',
+          '  "foodName": "メーカー名・商品名（1個/1食あたり）",',
+          '  "calories": 数値,',
+          '  "protein": 数値,',
+          '  "fat": 数値,',
+          '  "carbs": 数値,',
+          '  "sugar": 数値,',
+          '  "fiber": 数値,',
+          '  "salt": 数値,',
+          '  "items": ["JAN: ' + cleaned + '", "1個/1食あたり"],',
+          '  "advice": "栄養バランスの簡潔なアドバイス（1文）"',
+          '}'
+        ].join('\n');
+
+        const response = await fetch(
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey),
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: promptText }] }],
+              generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+            })
+          }
+        );
+
+        if (!response.ok) throw new Error('APIエラー (' + response.status + ')');
+        const data = await response.json();
+        const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '{}';
+        const parsed = JSON.parse(text);
+        parsed.sourceLabel = 'JAN + AI';
+        barcodeCache[cleaned] = parsed;
+        saveBarcodeCache();
+        populateAnalysisResult(parsed);
+      } catch (err) {
+        errEl.textContent = 'バーコード検索エラー: ' + err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        lookupBtn.disabled = false;
+        lookupBtn.textContent = '検索';
+      }
+    }
+
+    async function analyzeBarcodeOrPackageImageWithGemini(dataUrl) {
+      const apiKey = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
+      const errEl = document.getElementById('analysis-error');
+      try {
+        const base64Data = dataUrl.split(',')[1];
+        const mimeType = dataUrl.substring(dataUrl.indexOf(':') + 1, dataUrl.indexOf(';'));
+        const promptText = [
+          'この画像に写っているバーコード番号（JANコード）または商品パッケージから商品を特定し、1個（1食）あたりの栄養成分をJSONのみで返答してください。',
+          '{"foodName":"商品名","calories":0,"protein":0,"fat":0,"carbs":0,"sugar":0,"fiber":0,"salt":0,"items":["パッケージ読取"],"advice":"アドバイス"}'
+        ].join('\n');
+
+        const response = await fetch(
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey),
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: promptText }, { inline_data: { mime_type: mimeType, data: base64Data } }] }],
+              generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+            })
+          }
+        );
+        const data = await response.json();
+        const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '{}';
+        const parsed = JSON.parse(text);
+        parsed.sourceLabel = 'JAN画像';
+        populateAnalysisResult(parsed);
+      } catch (err) {
+        errEl.textContent = 'バーコード画像解析エラー: ' + err.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    // =========================================================
+    // 7. 料理写真 ＆ パッケージ裏面「栄養成分表示ラベル」OCR解析
     // =========================================================
     const photoInput = document.getElementById('photo-input');
     const cameraInput = document.getElementById('camera-input');
+    const labelCameraInput = document.getElementById('label-camera-input');
+    const labelFileInput = document.getElementById('label-file-input');
 
     document.getElementById('trigger-camera-btn').addEventListener('click', (e) => { e.stopPropagation(); cameraInput.click(); });
     document.getElementById('trigger-file-btn').addEventListener('click', (e) => { e.stopPropagation(); photoInput.click(); });
@@ -1047,8 +2151,13 @@
       if (!currentPreviewDataUrl) photoInput.click();
     });
 
-    photoInput.addEventListener('change', (e) => handleImageFile(e.target.files[0]));
-    cameraInput.addEventListener('change', (e) => handleImageFile(e.target.files[0]));
+    document.getElementById('trigger-label-cam-btn').addEventListener('click', () => labelCameraInput.click());
+    document.getElementById('trigger-label-file-btn').addEventListener('click', () => labelFileInput.click());
+
+    photoInput.addEventListener('change', (e) => handleImageFile(e.target.files[0], 'meal'));
+    cameraInput.addEventListener('change', (e) => handleImageFile(e.target.files[0], 'meal'));
+    labelCameraInput.addEventListener('change', (e) => handleImageFile(e.target.files[0], 'label'));
+    labelFileInput.addEventListener('change', (e) => handleImageFile(e.target.files[0], 'label'));
 
     document.getElementById('clear-image-btn').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1060,24 +2169,29 @@
       currentAnalysisBase = null;
       photoInput.value = '';
       cameraInput.value = '';
+      labelCameraInput.value = '';
+      labelFileInput.value = '';
+      document.getElementById('also-save-favorite-chk').checked = false;
       document.getElementById('upload-placeholder').classList.remove('hidden');
       document.getElementById('preview-wrapper').classList.add('hidden');
       document.getElementById('analysis-result-card').classList.add('hidden');
       document.getElementById('analysis-error').classList.add('hidden');
     }
 
-    async function handleImageFile(file) {
+    async function handleImageFile(file, scanKind) {
       if (!file) return;
-      const resizedDataUrl = await resizeImageToDataUrl(file, 960);
+      const resizedDataUrl = await resizeImageToDataUrl(file, 1024);
       currentPreviewDataUrl = resizedDataUrl;
 
+      // プレビューは写真パネル側に共通表示
+      switchInputMode('photo');
       document.getElementById('food-preview').src = resizedDataUrl;
       document.getElementById('upload-placeholder').classList.add('hidden');
       document.getElementById('preview-wrapper').classList.remove('hidden');
       document.getElementById('analysis-error').classList.add('hidden');
       document.getElementById('analysis-result-card').classList.add('hidden');
 
-      await analyzeFoodImageWithGemini(resizedDataUrl);
+      await analyzeImageWithGemini(resizedDataUrl, scanKind);
     }
 
     function resizeImageToDataUrl(file, maxDim) {
@@ -1096,7 +2210,7 @@
             canvas.width = width;
             canvas.height = height;
             canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL('image/jpeg', 0.85));
+            resolve(canvas.toDataURL('image/jpeg', 0.88));
           };
           img.src = e.target.result;
         };
@@ -1104,38 +2218,60 @@
       });
     }
 
-    async function analyzeFoodImageWithGemini(dataUrl) {
+    async function analyzeImageWithGemini(dataUrl, scanKind) {
       const apiKey = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
       const errEl = document.getElementById('analysis-error');
 
       if (!apiKey) {
-        errEl.innerHTML = '<b>Gemini APIキーが未設定です。</b>右上の「設定 / PWA」からAPIキーを登録すると写真のAI解析が有効になります。';
+        errEl.innerHTML = '<b>Gemini APIキーが未設定です。</b>右上の「設定 / PWA」からAPIキーを登録すると画像・成分表ラベルのAI解析が有効になります。';
         errEl.classList.remove('hidden');
         return;
       }
 
       const overlay = document.getElementById('scanning-overlay');
+      const statusText = document.getElementById('scanning-status-text');
+      statusText.textContent = scanKind === 'label'
+        ? '栄養成分表示ラベルの数値を読み取り中...'
+        : 'AIが食材と栄養素を解析中...';
       overlay.classList.remove('hidden');
 
       try {
         const base64Data = dataUrl.split(',')[1];
         const mimeType = dataUrl.substring(dataUrl.indexOf(':') + 1, dataUrl.indexOf(';'));
 
-        const promptText = [
-          'あなたは日本の管理栄養士AIです。この食事写真に写っている料理・食材・おおよその分量を分析し、必ず以下のJSON形式のみで返答してください。',
-          '{',
-          '  "foodName": "料理名（日本語）",',
-          '  "calories": 数値,',
-          '  "protein": 数値,',
-          '  "fat": 数値,',
-          '  "carbs": 数値,',
-          '  "sugar": 数値,',
-          '  "fiber": 数値,',
-          '  "salt": 数値,',
-          '  "items": ["食材1", "食材2"],',
-          '  "advice": "栄養バランスの簡潔なアドバイス（1文）"',
-          '}'
-        ].join('\n');
+        const promptText = scanKind === 'label'
+          ? [
+              'あなたは日本の食品表示OCR専門AIです。この画像に写っている「栄養成分表示」ラベルの表の数値を正確に読み取り、必ず以下のJSON形式のみで返答してください。',
+              '・単位基準（1個あたり、1食分あたり、100gあたり等）を foodName のカッコ内に記載してください。',
+              '・糖質と食物繊維が分かれて記載されておらず「炭水化物」のみの場合は、sugar に炭水化物と同じ値を入れ、fiber は 0 にしてください。',
+              '{',
+              '  "foodName": "商品名または栄養成分表示（1個/1食あたり）",',
+              '  "calories": 数値,',
+              '  "protein": 数値,',
+              '  "fat": 数値,',
+              '  "carbs": 数値,',
+              '  "sugar": 数値,',
+              '  "fiber": 数値,',
+              '  "salt": 数値,',
+              '  "items": ["成分表OCR読取", "基準単位"],',
+              '  "advice": "読み取った栄養成分に基づく一言アドバイス（1文）"',
+              '}'
+            ].join('\n')
+          : [
+              'あなたは日本の管理栄養士AIです。この食事写真に写っている料理・食材・おおよその分量を分析し、必ず以下のJSON形式のみで返答してください。',
+              '{',
+              '  "foodName": "料理名（日本語）",',
+              '  "calories": 数値,',
+              '  "protein": 数値,',
+              '  "fat": 数値,',
+              '  "carbs": 数値,',
+              '  "sugar": 数値,',
+              '  "fiber": 数値,',
+              '  "salt": 数値,',
+              '  "items": ["食材1", "食材2"],',
+              '  "advice": "栄養バランスの簡潔なアドバイス（1文）"',
+              '}'
+            ].join('\n');
 
         const response = await fetch(
           'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey),
@@ -1151,7 +2287,7 @@
               }],
               generationConfig: {
                 responseMimeType: 'application/json',
-                temperature: 0.2
+                temperature: 0.1
               }
             })
           }
@@ -1165,6 +2301,7 @@
         const data = await response.json();
         const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '{}';
         const parsed = JSON.parse(text);
+        parsed.sourceLabel = scanKind === 'label' ? '成分表OCR' : '写真AI';
         populateAnalysisResult(parsed);
       } catch (err) {
         errEl.textContent = '解析エラー: ' + err.message;
@@ -1174,6 +2311,95 @@
       }
     }
 
+    async function analyzeFoodTextWithGemini(queryText) {
+      const cleaned = (queryText || '').trim();
+      const errEl = document.getElementById('analysis-error');
+      if (!cleaned) {
+        errEl.textContent = '料理名や食べた内容を入力してください。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      currentPreviewDataUrl = null;
+      const apiKey = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
+
+      if (!apiKey) {
+        const matched = LOCAL_QUICK_FOODS.find(item => item.keywords.some(kw => cleaned.includes(kw)));
+        if (matched) {
+          populateAnalysisResult(matched);
+          return;
+        }
+        errEl.innerHTML = '<b>Gemini APIキーが未設定です。</b>右上の「設定 / PWA」からAPIキーを登録すると、あらゆる料理名・外食メニューの栄養検索が可能になります。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('analyze-text-btn');
+      const btnLabel = document.getElementById('analyze-text-btn-label');
+      btn.disabled = true;
+      btnLabel.textContent = 'AIが栄養データを検索・計算中...';
+
+      try {
+        const promptText = [
+          'あなたは日本の管理栄養士AIです。ユーザーが食べた料理・食品のテキスト記述「' + cleaned + '」について、日本の一般的な栄養成分表や外食・コンビニの標準的な栄養価をもとに合計栄養素を推定し、必ず以下のJSON形式のみで返答してください。',
+          '{',
+          '  "foodName": "整理した料理名（分量含む）",',
+          '  "calories": 数値,',
+          '  "protein": 数値,',
+          '  "fat": 数値,',
+          '  "carbs": 数値,',
+          '  "sugar": 数値,',
+          '  "fiber": 数値,',
+          '  "salt": 数値,',
+          '  "items": ["内訳1", "内訳2"],',
+          '  "advice": "栄養バランスの簡潔なアドバイス（1文）"',
+          '}'
+        ].join('\n');
+
+        const response = await fetch(
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey),
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: promptText }] }],
+              generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+            })
+          }
+        );
+
+        if (!response.ok) {
+          const errJson = await response.json().catch(() => ({}));
+          throw new Error((errJson.error && errJson.error.message) || ('APIエラー (' + response.status + ')'));
+        }
+
+        const data = await response.json();
+        const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '{}';
+        const parsed = JSON.parse(text);
+        parsed.sourceLabel = 'テキストAI';
+        populateAnalysisResult(parsed);
+      } catch (err) {
+        errEl.textContent = '検索エラー: ' + err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btnLabel.textContent = 'AIで栄養素を調べる';
+      }
+    }
+
+    document.getElementById('analyze-text-btn').addEventListener('click', () => {
+      analyzeFoodTextWithGemini(document.getElementById('food-text-query').value);
+    });
+
+    document.querySelectorAll('.quick-text-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const q = chip.dataset.query;
+        document.getElementById('food-text-query').value = q;
+        analyzeFoodTextWithGemini(q);
+      });
+    });
+
     function populateAnalysisResult(data) {
       currentAnalysisBase = {
         foodName: data.foodName || '食事メニュー',
@@ -1181,12 +2407,21 @@
         protein: Number(data.protein) || 0,
         fat: Number(data.fat) || 0,
         carbs: Number(data.carbs) || 0,
-        sugar: Number(data.sugar) || Math.round((Number(data.carbs) || 0) * 0.85 * 10) / 10,
+        sugar: data.sugar !== undefined ? Number(data.sugar) : Math.round((Number(data.carbs) || 0) * 0.85 * 10) / 10,
         fiber: Number(data.fiber) || 0,
         salt: Number(data.salt) || 0,
         items: Array.isArray(data.items) ? data.items : [],
-        advice: data.advice || '栄養バランスを意識して記録を続けましょう。'
+        advice: data.advice || '栄養バランスを意識して記録を続けましょう。',
+        sourceLabel: data.sourceLabel || ''
       };
+
+      const badge = document.getElementById('res-source-badge');
+      if (currentAnalysisBase.sourceLabel) {
+        badge.textContent = currentAnalysisBase.sourceLabel;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
 
       document.getElementById('portion-multiplier').value = '1';
       document.getElementById('res-food-name').value = currentAnalysisBase.foodName;
@@ -1246,27 +2481,40 @@
       if (!mealLogs[selectedDate]) mealLogs[selectedDate] = [];
       mealLogs[selectedDate].unshift(entry);
       saveLogs();
+
+      if (document.getElementById('also-save-favorite-chk').checked) {
+        addMealToFavorites(entry);
+      }
+
+      document.getElementById('food-text-query').value = '';
+      document.getElementById('jan-code-input').value = '';
       renderDashboard();
       resetScanner();
     });
 
     // =========================================================
-    // 4. Google Health / Fit OAuth 体重データ同期
+    // 8. Google Health / Fit OAuth 体重データ同期
     // =========================================================
-    function recordWeightPoint(weightKg, sourceName) {
+    function upsertWeightEntry(dateStr, weightKg) {
       const rounded = Math.round(Number(weightKg) * 10) / 10;
+      const idx = weightHistory.findIndex(w => w.date === dateStr);
+      if (idx >= 0) weightHistory[idx].weight = rounded;
+      else weightHistory.push({ date: dateStr, weight: rounded });
+      weightHistory.sort((a, b) => a.date.localeCompare(b.date));
+      weightHistory = weightHistory.slice(-60);
+    }
+
+    function recordWeightPoint(weightKg, sourceName, dateStrOverride) {
+      const rounded = Math.round(Number(weightKg) * 10) / 10;
+      const targetDate = dateStrOverride || getTodayStr();
+      upsertWeightEntry(targetDate, rounded);
+      saveWeightHistory();
+
       userProfile.weight = rounded;
       const now = new Date();
       userProfile.lastSyncedAt = (now.getMonth() + 1) + '/' + now.getDate() + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
       userProfile.syncSource = sourceName;
       saveProfile();
-
-      const today = getTodayStr();
-      const idx = weightHistory.findIndex(w => w.date === today);
-      if (idx >= 0) weightHistory[idx].weight = rounded;
-      else weightHistory.push({ date: today, weight: rounded });
-      weightHistory = weightHistory.slice(-14);
-      saveWeightHistory();
 
       const updated = calculateTDEEData(userProfile);
       dailyGoals = {
@@ -1284,30 +2532,32 @@
       updateTDEEPreviewInModal();
       renderWeightHistory();
       renderDashboard();
+      if (activeView === 'trends') renderTrendsView();
     }
 
     function renderWeightHistory() {
       const box = document.getElementById('weight-history-box');
       const spark = document.getElementById('weight-sparkline');
       const diffBadge = document.getElementById('weight-diff-badge');
-      if (weightHistory.length === 0) {
+      const recent = weightHistory.slice(-10);
+      if (recent.length === 0) {
         box.classList.add('hidden');
         return;
       }
       box.classList.remove('hidden');
-      const weights = weightHistory.map(w => w.weight);
+      const weights = recent.map(w => w.weight);
       const minW = Math.min.apply(null, weights) - 0.5;
       const maxW = Math.max.apply(null, weights) + 0.5;
       const range = Math.max(1, maxW - minW);
 
-      if (weightHistory.length >= 2) {
-        const diff = (weightHistory[weightHistory.length - 1].weight - weightHistory[0].weight).toFixed(1);
+      if (recent.length >= 2) {
+        const diff = (recent[recent.length - 1].weight - recent[0].weight).toFixed(1);
         diffBadge.textContent = (diff > 0 ? '+' : '') + diff + ' kg';
       } else {
-        diffBadge.textContent = weightHistory[0].weight.toFixed(1) + ' kg';
+        diffBadge.textContent = recent[0].weight.toFixed(1) + ' kg';
       }
 
-      spark.innerHTML = weightHistory.map(pt => {
+      spark.innerHTML = recent.map(pt => {
         const hPct = Math.max(20, Math.round(((pt.weight - minW) / range) * 100));
         return '<div class="flex-1 flex flex-col items-center gap-0.5" title="' + pt.date + ': ' + pt.weight + 'kg">' +
           '<span class="text-[9px] font-bold text-slate-600">' + pt.weight.toFixed(1) + '</span>' +
@@ -1357,10 +2607,20 @@
               alert('Google Fit / Health に直近30日間の体重データが見つかりませんでした。');
               return;
             }
+            points.forEach(pt => {
+              const ms = Math.floor(Number(pt.endTimeNanos || pt.startTimeNanos) / 1000000);
+              const dt = new Date(ms);
+              const dStr = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+              upsertWeightEntry(dStr, pt.value[0].fpVal);
+            });
             const latestPoint = points[points.length - 1];
-            const weightKg = latestPoint.value[0].fpVal;
-            recordWeightPoint(weightKg, 'Google Health');
-            statusBadge.textContent = '同期完了 (' + weightKg.toFixed(1) + 'kg)';
+            const latestKg = latestPoint.value[0].fpVal;
+            const latestMs = Math.floor(Number(latestPoint.endTimeNanos || latestPoint.startTimeNanos) / 1000000);
+            const latestDt = new Date(latestMs);
+            const latestDateStr = latestDt.getFullYear() + '-' + String(latestDt.getMonth() + 1).padStart(2, '0') + '-' + String(latestDt.getDate()).padStart(2, '0');
+
+            recordWeightPoint(latestKg, 'Google Health', latestDateStr);
+            statusBadge.textContent = '同期完了 (' + latestKg.toFixed(1) + 'kg)';
             statusBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
           } catch (err) {
             statusBadge.textContent = '取得失敗';
@@ -1374,18 +2634,20 @@
     function runDemoHealthSync() {
       const current = Number(userProfile.weight) || 100.0;
       const simulated = Math.max(40, Math.round((current - 0.3) * 10) / 10);
-      if (weightHistory.length === 0) {
-        weightHistory.push({ date: shiftDate(getTodayStr(), -2), weight: Math.round((current + 0.4) * 10) / 10 });
-        weightHistory.push({ date: shiftDate(getTodayStr(), -1), weight: current });
+      if (weightHistory.length < 3) {
+        upsertWeightEntry(shiftDate(getTodayStr(), -6), Math.round((current + 1.1) * 10) / 10);
+        upsertWeightEntry(shiftDate(getTodayStr(), -4), Math.round((current + 0.7) * 10) / 10);
+        upsertWeightEntry(shiftDate(getTodayStr(), -2), Math.round((current + 0.3) * 10) / 10);
+        upsertWeightEntry(shiftDate(getTodayStr(), -1), current);
       }
-      recordWeightPoint(simulated, 'Google Health (Demo)');
+      recordWeightPoint(simulated, 'Google Health (Demo)', getTodayStr());
       const statusBadge = document.getElementById('modal-health-status');
       statusBadge.textContent = '同期完了 (' + simulated.toFixed(1) + 'kg)';
       statusBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
     }
 
     // =========================================================
-    // 5. モーダル制御・イベントバインド
+    // 9. モーダル制御・イベントバインド
     // =========================================================
     const profileModal = document.getElementById('profile-modal');
     const goalsModal = document.getElementById('goals-modal');
@@ -1458,6 +2720,8 @@
 
     document.getElementById('apply-tdee-goals-btn').addEventListener('click', () => {
       userProfile = getFormProfileValues();
+      upsertWeightEntry(getTodayStr(), userProfile.weight);
+      saveWeightHistory();
       saveProfile();
       const calc = calculateTDEEData(userProfile);
       dailyGoals = {
@@ -1472,14 +2736,18 @@
       saveGoals();
       profileModal.classList.add('hidden');
       renderDashboard();
+      if (activeView === 'trends') renderTrendsView();
     });
 
     document.getElementById('profile-form').addEventListener('submit', (e) => {
       e.preventDefault();
       userProfile = getFormProfileValues();
+      upsertWeightEntry(getTodayStr(), userProfile.weight);
+      saveWeightHistory();
       saveProfile();
       profileModal.classList.add('hidden');
       renderDashboard();
+      if (activeView === 'trends') renderTrendsView();
     });
 
     document.getElementById('recalc-from-tdee-btn').addEventListener('click', () => {
@@ -1507,6 +2775,7 @@
       saveGoals();
       goalsModal.classList.add('hidden');
       renderDashboard();
+      if (activeView === 'trends') renderTrendsView();
     });
 
     document.getElementById('settings-form').addEventListener('submit', (e) => {
@@ -1530,6 +2799,7 @@
           t.className = 'meal-tab py-1.5 rounded-lg text-slate-600 transition';
         });
         tab.className = 'meal-tab py-1.5 rounded-lg bg-white text-emerald-700 shadow-xs transition';
+        renderFavorites();
       });
     });
 
@@ -1540,6 +2810,7 @@
     // 初期起動
     initPWA();
     checkApiKeyStatus();
+    renderFavorites();
     renderDashboard();
   </script>
 </body>
