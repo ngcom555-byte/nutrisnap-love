@@ -46,9 +46,8 @@
 
   <!-- ヘッダー -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-2xs">
-    <!-- 上段：ブランド ＋ 選択中の年月 ＋ 今日ボタン ＋ カレンダーピッカー ＋ 設定メニュー -->
     <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
+      <div class="flex items-center gap-2 min-w-0">
         <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-xs shrink-0">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
@@ -57,17 +56,17 @@
         </div>
         <div class="flex items-baseline gap-2 truncate">
           <h1 id="header-year-month" class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-none">2026年12月</h1>
-          <span class="hidden sm:inline text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">NutriSnap AI</span>
+          <span class="hidden md:inline text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">NutriSnap AI</span>
         </div>
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
         <!-- 「今日」クイックジャンプボタン -->
-        <button type="button" id="today-btn" class="px-3 py-1.5 rounded-lg border border-emerald-500 text-emerald-700 bg-white hover:bg-emerald-50 text-xs font-extrabold transition">
+        <button type="button" id="today-btn" class="px-2.5 py-1.5 rounded-lg border border-emerald-500 text-emerald-700 bg-white hover:bg-emerald-50 text-xs font-extrabold transition">
           今日
         </button>
 
-        <!-- カレンダーアイコン（タップで直接日付ピッカー起動） -->
+        <!-- カレンダーピッカー -->
         <label class="relative inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer transition" title="カレンダーから日付を選択">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -76,11 +75,18 @@
           <input type="date" id="header-date-picker" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
         </label>
 
+        <!-- Google Drive クラウド同期ボタン -->
+        <button type="button" id="cloud-sync-btn" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 transition" title="Google Driveへクラウド保存・同期">
+          <svg id="cloud-sync-icon" class="w-3.5 h-3.5 text-sky-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+          </svg>
+          <span id="cloud-sync-text" class="hidden sm:inline">Drive同期</span>
+        </button>
+
         <!-- TDEE・目標・設定ボタン -->
         <button id="open-profile-btn" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-800 transition">
           <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
-          <span class="hidden md:inline">身体・TDEE</span>
-          <span class="md:hidden">TDEE</span>
+          <span>TDEE</span>
         </button>
         <button id="open-goals-btn" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">
           <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
@@ -93,22 +99,22 @@
       </div>
     </div>
 
-    <!-- 中段：週間カレンダーストリップ（前週 < ／ 月〜日の7日間リング ／ 次週 >） -->
+    <!-- 中段：週間カレンダーストリップ -->
     <div id="date-nav-controls" class="bg-white border-t border-slate-100 py-2">
       <div class="max-w-5xl mx-auto px-2 sm:px-4 flex items-center justify-between gap-1">
-        <button type="button" id="prev-day-btn" class="p-2 rounded-full hover:bg-slate-100 active:bg-slate-200 text-slate-500 transition shrink-0" title="前の週へ">
+        <button type="button" id="prev-day-btn" class="p-2 rounded-full hover:bg-slate-100 active:bg-slate-200 text-slate-500 transition shrink-0" title="前の日へ">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
         </button>
 
         <div id="week-strip-days" class="flex-1 grid grid-cols-7 gap-1 sm:gap-2 max-w-xl mx-auto"></div>
 
-        <button type="button" id="next-day-btn" class="p-2 rounded-full hover:bg-slate-100 active:bg-slate-200 text-slate-500 transition shrink-0" title="次の週へ">
+        <button type="button" id="next-day-btn" class="p-2 rounded-full hover:bg-slate-100 active:bg-slate-200 text-slate-500 transition shrink-0" title="次の日へ">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
         </button>
       </div>
     </div>
 
-    <!-- 下段：日別の食事記録 / 推移グラフ切替タブ -->
+    <!-- 下段：日別の食事記録 / 推移グラフ切替タブ ＋ クラウド同期ステータス -->
     <div class="bg-slate-50/90 border-t border-slate-200/70">
       <div class="max-w-5xl mx-auto px-4 py-1.5 flex items-center justify-between gap-3">
         <div class="inline-flex bg-slate-200/80 p-0.5 rounded-xl text-xs font-bold">
@@ -121,7 +127,7 @@
             推移グラフ（7日・30日）
           </button>
         </div>
-        <span class="hidden sm:inline text-[11px] text-slate-500 font-medium" id="nav-sub-hint">写真・バーコード・成分表ラベルから簡単記録</span>
+        <span class="text-[11px] text-slate-500 font-medium truncate" id="nav-sub-hint">ローカル保存中（Drive同期でクラウドバックアップ）</span>
       </div>
     </div>
   </header>
@@ -794,13 +800,13 @@
     </div>
   </div>
 
-  <!-- モーダル3：APIキー・Google Cloud OAuth・PWA設定 -->
+  <!-- モーダル3：APIキー・Google Cloud OAuth・Google Drive クラウド同期・PWA設定 -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-100 my-8">
       <div class="flex items-center justify-between mb-4">
         <div>
-          <h3 class="font-bold text-slate-900 text-lg">APIキー・OAuth・PWA設定</h3>
-          <p class="text-xs text-slate-500">入力したキーはお使いのスマホのブラウザ内にのみ安全に保存されます</p>
+          <h3 class="font-bold text-slate-900 text-lg">APIキー・OAuth・Google Drive同期</h3>
+          <p class="text-xs text-slate-500">認証キーは端末内にのみ保存され、食事記録はGoogle Driveへ同期できます</p>
         </div>
         <button type="button" id="close-settings-btn" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
       </div>
@@ -808,30 +814,51 @@
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">1. Gemini API キー（写真・成分表ラベル・テキストAI解析用）</label>
           <input type="password" id="gemini-api-key-input" autocomplete="off" placeholder="AIzaSy..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono" />
-          <p class="text-[11px] text-slate-500 mt-1">高負荷時は自動でリトライおよび代替モデル（gemini-3.8-flash-lite）へ自動切替します。</p>
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">2. Google Cloud OAuth クライアント ID（体重同期用）</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">2. Google Cloud OAuth クライアント ID（Driveクラウド保存・Health体重同期共用）</label>
           <input type="text" id="google-client-id-input" autocomplete="off" placeholder="123456789-xxxx.apps.googleusercontent.com" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono" />
           <div class="mt-1.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
             <p class="font-semibold text-slate-800">Google Cloud Console 設定メモ：</p>
-            <p>・<b>Fitness API</b> を有効化 / 承認済みの JavaScript 生成元に以下を登録：</p>
+            <p>・<b>Fitness API</b> と <b>Google Drive API</b> の両方を有効化</p>
+            <p>・承認済みの JavaScript 生成元に以下を登録：</p>
             <code id="current-origin-display" class="block bg-white px-2 py-1 rounded border border-slate-200 text-emerald-700 font-mono select-all"></code>
           </div>
         </div>
-        <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-slate-700 space-y-1.5">
-          <p class="font-bold text-emerald-900">スマホのホーム画面から起動する方法（PWA）</p>
-          <p>・<b>Android (Chrome):</b> 右上メニュー「⋮」＞<b>「アプリをインストール」</b>または<b>「ホーム画面に追加」</b></p>
-          <p>・<b>iPhone (Safari):</b> 画面下の共有ボタン「□↑」＞<b>「ホーム画面に追加」</b></p>
-          <button type="button" id="modal-install-btn" class="hidden mt-2 w-full py-2 rounded-lg bg-emerald-600 text-white font-bold text-xs">今すぐこの端末にインストール</button>
+
+        <!-- Google Drive クラウド同期コントロール -->
+        <div class="p-3.5 rounded-xl bg-sky-50/80 border border-sky-200 text-xs space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sky-950">Google Drive クラウドデータ同期（appDataFolder）</span>
+            <span id="modal-drive-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-sky-800 border border-sky-200">未同期</span>
+          </div>
+          <p class="text-[11px] text-slate-600 leading-relaxed">
+            Google Driveの専用アプリ領域に全食事記録・体重推移・マイ定番・目標設定を保存します。他端末から開いた際も復元できます。
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="modal-drive-push-btn" class="py-2 px-3 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs transition">
+              クラウドへ保存（アップロード）
+            </button>
+            <button type="button" id="modal-drive-pull-btn" class="py-2 px-3 rounded-lg bg-white hover:bg-sky-50 text-sky-800 border border-sky-300 font-bold text-xs transition">
+              クラウドから復元（ダウンロード）
+            </button>
+          </div>
         </div>
+
+        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-slate-700 space-y-1">
+          <p class="font-bold text-emerald-900">スマホのホーム画面から起動（PWA）</p>
+          <p>・<b>Android (Chrome):</b> 右上メニュー「⋮」＞<b>「アプリをインストール」</b>または<b>「ホーム画面に追加」</b></p>
+          <button type="button" id="modal-install-btn" class="hidden mt-1.5 w-full py-2 rounded-lg bg-emerald-600 text-white font-bold text-xs">今すぐこの端末にインストール</button>
+        </div>
+
         <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold transition">設定を端末に保存する</button>
       </form>
     </div>
   </div>
 
-  <script src="./js/config.js?v=3"></script>
-  <script src="./js/charts.js?v=3"></script>
-  <script src="./js/app.js?v=3"></script>
+  <script src="./js/config.js?v=4"></script>
+  <script src="./js/charts.js?v=4"></script>
+  <script src="./js/drive.js?v=4"></script>
+  <script src="./js/app.js?v=4"></script>
 </body>
 </html>
