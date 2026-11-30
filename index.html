@@ -45,55 +45,73 @@
   </div>
 
   <!-- ヘッダー -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
-    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-2xs">
+    <!-- 上段：ブランド ＋ 選択中の年月 ＋ 今日ボタン ＋ カレンダーピッカー ＋ 設定メニュー -->
+    <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-sm shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-xs shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+            <circle cx="12" cy="13" r="3" />
           </svg>
         </div>
-        <div class="truncate">
-          <div class="flex items-center gap-1.5">
-            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-none">NutriSnap AI</h1>
-            <span class="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">PWA</span>
-          </div>
-          <p class="text-[11px] text-slate-500 mt-0.5 truncate">写真・バーコード・成分表OCR / Health連携</p>
+        <div class="flex items-baseline gap-2 truncate">
+          <h1 id="header-year-month" class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-none">2026年12月</h1>
+          <span class="hidden sm:inline text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">NutriSnap AI</span>
         </div>
-      </div>
-
-      <div id="date-nav-controls" class="flex items-center bg-slate-100 rounded-full p-1 text-xs sm:text-sm font-medium shrink-0">
-        <button id="prev-day-btn" class="p-1.5 rounded-full hover:bg-white hover:shadow-xs text-slate-600 transition" title="前日">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-        </button>
-        <button id="today-btn" class="px-2.5 sm:px-3 py-1 rounded-full text-slate-800 font-semibold hover:bg-white/70 transition">今日</button>
-        <button id="next-day-btn" class="p-1.5 rounded-full hover:bg-white hover:shadow-xs text-slate-600 transition" title="翌日">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-        </button>
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="open-profile-btn" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-800 transition">
-          <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
-          <span class="hidden md:inline">身体・TDEE / Health</span>
+        <!-- 「今日」クイックジャンプボタン -->
+        <button type="button" id="today-btn" class="px-3 py-1.5 rounded-lg border border-emerald-500 text-emerald-700 bg-white hover:bg-emerald-50 text-xs font-extrabold transition">
+          今日
+        </button>
+
+        <!-- カレンダーアイコン（タップで直接日付ピッカー起動） -->
+        <label class="relative inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer transition" title="カレンダーから日付を選択">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span id="calendar-today-dot" class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+          <input type="date" id="header-date-picker" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
+        </label>
+
+        <!-- TDEE・目標・設定ボタン -->
+        <button id="open-profile-btn" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-800 transition">
+          <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+          <span class="hidden md:inline">身体・TDEE</span>
           <span class="md:hidden">TDEE</span>
         </button>
-        <button id="open-goals-btn" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">
-          <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-          <span class="hidden sm:inline">目標栄養素</span>
+        <button id="open-goals-btn" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">
+          <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span class="hidden sm:inline">目標</span>
         </button>
-        <button id="open-settings-btn" class="relative inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 bg-slate-900 hover:bg-slate-800 text-white transition" title="APIキー・OAuth・PWA設定">
-          <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-          <span class="hidden sm:inline">設定 / PWA</span>
+        <button id="open-settings-btn" class="relative inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition" title="APIキー・OAuth・PWA設定">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
           <span id="api-key-alert-dot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white"></span>
         </button>
       </div>
     </div>
 
+    <!-- 中段：週間カレンダーストリップ（前週 < ／ 月〜日の7日間リング ／ 次週 >） -->
+    <div id="date-nav-controls" class="bg-white border-t border-slate-100 py-2">
+      <div class="max-w-5xl mx-auto px-2 sm:px-4 flex items-center justify-between gap-1">
+        <button type="button" id="prev-day-btn" class="p-2 rounded-full hover:bg-slate-100 active:bg-slate-200 text-slate-500 transition shrink-0" title="前の週へ">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+
+        <div id="week-strip-days" class="flex-1 grid grid-cols-7 gap-1 sm:gap-2 max-w-xl mx-auto"></div>
+
+        <button type="button" id="next-day-btn" class="p-2 rounded-full hover:bg-slate-100 active:bg-slate-200 text-slate-500 transition shrink-0" title="次の週へ">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 下段：日別の食事記録 / 推移グラフ切替タブ -->
     <div class="bg-slate-50/90 border-t border-slate-200/70">
-      <div class="max-w-5xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
-        <div class="inline-flex bg-slate-200/80 p-1 rounded-xl text-xs font-bold">
+      <div class="max-w-5xl mx-auto px-4 py-1.5 flex items-center justify-between gap-3">
+        <div class="inline-flex bg-slate-200/80 p-0.5 rounded-xl text-xs font-bold">
           <button type="button" id="nav-tab-daily" class="px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs transition flex items-center gap-1.5">
             <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
             日別の食事記録
@@ -812,9 +830,8 @@
     </div>
   </div>
 
-  <!-- 分割されたJavaScriptファイルを順番に読み込み -->
-  <script src="./js/config.js"></script>
-  <script src="./js/charts.js"></script>
-  <script src="./js/app.js"></script>
+  <script src="./js/config.js?v=3"></script>
+  <script src="./js/charts.js?v=3"></script>
+  <script src="./js/app.js?v=3"></script>
 </body>
 </html>
