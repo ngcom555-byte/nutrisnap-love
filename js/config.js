@@ -109,9 +109,9 @@ function formatShortMonthDay(dateStr) {
 }
 
 function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, function (m) {
-    return { '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[m];
-  });
+  const div = document.createElement('div');
+  div.textContent = String(str || '');
+  return div.innerHTML;
 }
 
 // アプリ共有状態
@@ -122,8 +122,8 @@ let selectedMealType = '昼食';
 let currentAnalysisBase = null;
 let currentPreviewDataUrl = null;
 
-let userProfile = JSON.parse(localStorage.getItem(STORAGE_KEYS.PROFILE) || 'null') || { ...DEFAULT_PROFILE };
-let dailyGoals = JSON.parse(localStorage.getItem(STORAGE_KEYS.GOALS) || 'null') || (() => {
+let userProfile = JSON.parse(localStorage.getItem(STORAGE_KEYS.PROFILE) || 'null') || Object.assign({}, DEFAULT_PROFILE);
+let dailyGoals = JSON.parse(localStorage.getItem(STORAGE_KEYS.GOALS) || 'null') || (function () {
   const calc = calculateTDEEData(userProfile);
   return {
     calories: calc.targetCalories,
@@ -174,7 +174,7 @@ async function callGeminiWithFallback(apiKey, payload, onStatusUpdate) {
           return json;
         }
 
-        const errJson = await response.json().catch(() => ({}));
+        const errJson = await response.json().catch(function () { return {}; });
         const msg = (errJson.error && errJson.error.message) || ('APIエラー (' + response.status + ')');
         lastError = new Error(msg);
 
