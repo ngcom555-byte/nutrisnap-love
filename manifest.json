@@ -1,0 +1,11 @@
+{
+  "name": "NutriSnap AI - AI食事写真・バーコード・栄養管理",
+  "short_name": "NutriSnap AI",
+  "description": "料理写真・バーコード・成分表ラベルからAIがカロリーと栄養素を自動記録するPWAアプリ",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#059669",
+  "orientation": "portrait"
+}
