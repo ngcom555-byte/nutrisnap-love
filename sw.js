@@ -1,12 +1,13 @@
-const CACHE_NAME = 'nutrisnap-ai-cache-v5';
+const CACHE_NAME = 'nutrisnap-ai-cache-v6';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
-  './js/config.js?v=5',
-  './js/charts.js?v=5',
-  './js/drive.js?v=5',
-  './js/app.js?v=5'
+  './js/config.js?v=6',
+  './js/charts.js?v=6',
+  './js/drive.js?v=6',
+  './js/advisor.js?v=6',
+  './js/app.js?v=6'
 ];
 
 self.addEventListener('install', function (event) {
