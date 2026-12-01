@@ -1,5 +1,5 @@
 // =========================================================
-// js/app.js : PWA初期化・4モード解析・バーコード・Google Fit・UIイベント
+// js/app.js : PWA初期化・バックグラウンド非同期解析・バーコード・Google Fit
 // =========================================================
 
 let barcodeStream = null;
@@ -7,29 +7,51 @@ let barcodeScanTimer = null;
 let html5QrScanner = null;
 let deferredInstallPrompt = null;
 
-function initPWA() {
-  const createIconDataUrl = (size) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    const grad = ctx.createLinearGradient(0, 0, size, size);
-    grad.addColorStop(0, '#10b981');
-    grad.addColorStop(1, '#0d9488');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, size, size);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = size * 0.065;
-    ctx.strokeRect(size * 0.22, size * 0.3, size * 0.56, size * 0.42);
-    ctx.beginPath();
-    ctx.arc(size * 0.5, size * 0.51, size * 0.13, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(size * 0.36, size * 0.22, size * 0.28, size * 0.08);
-    return canvas.toDataURL('image/png');
-  };
+function showAppToast(message, type) {
+  let toast = document.getElementById('nutrisnap-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'nutrisnap-toast';
+    document.body.appendChild(toast);
+  }
+  const colorClass = type === 'error' ? 'bg-rose-600' : (type === 'pending' ? 'bg-slate-900' : 'bg-emerald-600');
+  toast.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl shadow-lg text-xs font-bold text-white transition-all duration-300 max-w-[92vw] ' + colorClass;
+  toast.textContent = message;
+  toast.style.opacity = '1';
+  clearTimeout(toast._hideTimer);
+  if (type !== 'pending') {
+    toast._hideTimer = setTimeout(function () { toast.style.opacity = '0'; }, 4200);
+  }
+}
 
-  const icon192 = createIconDataUrl(192);
+function updatePendingBadge() {
+  const hint = document.getElementById('nav-sub-hint');
+  if (!hint) return;
+  if (pendingBackgroundTasks.length > 0) {
+    const first = pendingBackgroundTasks[0];
+    hint.textContent = 'バックグラウンド解析中 (' + pendingBackgroundTasks.length + '件): ' + first.mealType + '「' + first.label + '」...';
+    hint.className = 'text-[11px] text-emerald-700 font-bold truncate animate-pulse';
+  } else {
+    hint.className = 'text-[11px] text-slate-500 font-medium truncate';
+    const lastSync = localStorage.getItem('nutrisnap_last_drive_sync');
+    hint.textContent = lastSync ? ('Google Drive 同期済 (' + lastSync + ')') : '他の画面に移動してもAI解析はバックグラウンドで自動登録されます';
+  }
+}
+
+function initPWA() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 192;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#059669';
+  ctx.fillRect(0, 0, 192, 192);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 12;
+  ctx.strokeRect(42, 58, 108, 80);
+  ctx.beginPath();
+  ctx.arc(96, 98, 24, 0, Math.PI * 2);
+  ctx.stroke();
+  const icon192 = canvas.toDataURL('image/png');
   document.getElementById('pwa-apple-icon').href = icon192;
   document.getElementById('pwa-favicon').href = icon192;
 
@@ -38,7 +60,7 @@ function initPWA() {
   }
 }
 
-window.addEventListener('beforeinstallprompt', (e) => {
+window.addEventListener('beforeinstallprompt', function (e) {
   e.preventDefault();
   deferredInstallPrompt = e;
   document.getElementById('install-banner').classList.remove('hidden');
@@ -56,60 +78,49 @@ async function triggerInstallPWA() {
 
 document.getElementById('install-btn').addEventListener('click', triggerInstallPWA);
 document.getElementById('modal-install-btn').addEventListener('click', triggerInstallPWA);
-document.getElementById('dismiss-install-btn').addEventListener('click', () => {
+document.getElementById('dismiss-install-btn').addEventListener('click', function () {
   document.getElementById('install-banner').classList.add('hidden');
 });
 
 function checkApiKeyStatus() {
   const key = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
-  const warningBar = document.getElementById('api-key-warning-bar');
-  const dot = document.getElementById('api-key-alert-dot');
-  if (!key) {
-    warningBar.classList.remove('hidden');
-    dot.classList.remove('hidden');
-  } else {
-    warningBar.classList.add('hidden');
-    dot.classList.add('hidden');
-  }
+  document.getElementById('api-key-warning-bar').classList.toggle('hidden', !!key);
+  document.getElementById('api-key-alert-dot').classList.toggle('hidden', !!key);
+}
+
+function refreshAllViews() {
+  if (activeView === 'daily') renderDashboard();
+  else renderTrendsView();
+  if (typeof updateAdvisorRemainingBadge === 'function') updateAdvisorRemainingBadge();
 }
 
 function switchMainView(viewName) {
   stopBarcodeCamera();
   activeView = viewName;
-  const dailyView = document.getElementById('daily-view');
-  const trendsView = document.getElementById('trends-view');
-  const tabDaily = document.getElementById('nav-tab-daily');
-  const tabTrends = document.getElementById('nav-tab-trends');
-  const dateControls = document.getElementById('date-nav-controls');
-
-  if (viewName === 'daily') {
-    dailyView.classList.remove('hidden');
-    trendsView.classList.add('hidden');
-    dateControls.classList.remove('hidden');
-    tabDaily.className = 'px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs transition flex items-center gap-1.5';
-    tabTrends.className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
-    renderDashboard();
-  } else {
-    dailyView.classList.add('hidden');
-    trendsView.classList.remove('hidden');
-    dateControls.classList.add('hidden');
-    tabTrends.className = 'px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs transition flex items-center gap-1.5';
-    tabDaily.className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
-    renderTrendsView();
-  }
+  const isDaily = viewName === 'daily';
+  document.getElementById('daily-view').classList.toggle('hidden', !isDaily);
+  document.getElementById('trends-view').classList.toggle('hidden', isDaily);
+  document.getElementById('date-nav-controls').classList.toggle('hidden', !isDaily);
+  document.getElementById('nav-tab-daily').className = isDaily
+    ? 'px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs transition flex items-center gap-1.5'
+    : 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+  document.getElementById('nav-tab-trends').className = !isDaily
+    ? 'px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs transition flex items-center gap-1.5'
+    : 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+  refreshAllViews();
 }
 
-document.getElementById('nav-tab-daily').addEventListener('click', () => switchMainView('daily'));
-document.getElementById('nav-tab-trends').addEventListener('click', () => switchMainView('trends'));
+document.getElementById('nav-tab-daily').addEventListener('click', function () { switchMainView('daily'); });
+document.getElementById('nav-tab-trends').addEventListener('click', function () { switchMainView('trends'); });
 
-document.getElementById('range-7d-btn').addEventListener('click', () => {
+document.getElementById('range-7d-btn').addEventListener('click', function () {
   trendRangeDays = 7;
   document.getElementById('range-7d-btn').className = 'px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white shadow-2xs transition';
   document.getElementById('range-30d-btn').className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
   renderTrendsView();
 });
 
-document.getElementById('range-30d-btn').addEventListener('click', () => {
+document.getElementById('range-30d-btn').addEventListener('click', function () {
   trendRangeDays = 30;
   document.getElementById('range-30d-btn').className = 'px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white shadow-2xs transition';
   document.getElementById('range-7d-btn').className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
@@ -133,18 +144,18 @@ function renderFavorites() {
         '<span class="truncate max-w-[145px]">' + escapeHtml(fav.foodName) + '</span>' +
         '<span class="text-[10px] font-bold text-emerald-700">' + Math.round(fav.calories) + 'kcal</span>' +
       '</button>' +
-      '<button type="button" onclick="removeFavorite(\'' + fav.id + '\')" class="px-2 py-1 text-slate-400 hover:text-rose-600 hover:bg-amber-100/50 text-[10px] transition" title="定番から削除">✕</button>' +
+      '<button type="button" onclick="removeFavorite(\'' + fav.id + '\')" class="px-2 py-1 text-slate-400 hover:text-rose-600 text-[10px]" title="削除">✕</button>' +
     '</div>';
   }).join('');
 }
 
 function addMealToFavorites(mealObj) {
-  const normalizedName = (mealObj.foodName || '').trim();
-  if (!normalizedName) return;
-  const existingIdx = favoriteMeals.findIndex(f => f.foodName === normalizedName);
-  const favEntry = {
-    id: existingIdx >= 0 ? favoriteMeals[existingIdx].id : 'fav_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-    foodName: normalizedName,
+  const name = (mealObj.foodName || '').trim();
+  if (!name) return;
+  const idx = favoriteMeals.findIndex(function (f) { return f.foodName === name; });
+  const entry = {
+    id: idx >= 0 ? favoriteMeals[idx].id : 'fav_' + Date.now(),
+    foodName: name,
     calories: Number(mealObj.calories) || 0,
     protein: Number(mealObj.protein) || 0,
     fat: Number(mealObj.fat) || 0,
@@ -153,60 +164,67 @@ function addMealToFavorites(mealObj) {
     fiber: Number(mealObj.fiber) || 0,
     salt: Number(mealObj.salt) || 0
   };
-  if (existingIdx >= 0) favoriteMeals[existingIdx] = favEntry;
-  else favoriteMeals.unshift(favEntry);
+  if (idx >= 0) favoriteMeals[idx] = entry;
+  else favoriteMeals.unshift(entry);
   saveFavorites();
   renderFavorites();
-  renderDashboard();
+  refreshAllViews();
   if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 }
 
 window.addLoggedMealToFavorite = function (mealId) {
-  const target = (mealLogs[selectedDate] || []).find(m => m.id === mealId);
+  const target = (mealLogs[selectedDate] || []).find(function (m) { return m.id === mealId; });
   if (target) addMealToFavorites(target);
 };
 
 window.removeFavorite = function (favId) {
-  favoriteMeals = favoriteMeals.filter(f => f.id !== favId);
+  favoriteMeals = favoriteMeals.filter(function (f) { return f.id !== favId; });
   saveFavorites();
   renderFavorites();
-  renderDashboard();
+  refreshAllViews();
   if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 };
 
 window.quickLogFavorite = function (favId) {
-  const fav = favoriteMeals.find(f => f.id === favId);
+  const fav = favoriteMeals.find(function (f) { return f.id === favId; });
   if (!fav) return;
-  const now = new Date();
-  const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-  const entry = {
-    id: 'meal_' + Date.now(),
-    mealType: selectedMealType,
-    time: timeStr,
-    foodName: fav.foodName,
-    calories: fav.calories,
-    protein: fav.protein,
-    fat: fav.fat,
-    carbs: fav.carbs,
-    sugar: fav.sugar,
-    fiber: fav.fiber,
-    salt: fav.salt,
-    image: null
-  };
-  if (!mealLogs[selectedDate]) mealLogs[selectedDate] = [];
-  mealLogs[selectedDate].unshift(entry);
-  saveLogs();
-  renderDashboard();
-  if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
+  commitMealRecord(selectedDate, selectedMealType, fav, null);
+  showAppToast(formatDisplayDate(selectedDate) + 'の「' + selectedMealType + '」に ' + fav.foodName + ' を記録しました', 'success');
 };
 
 window.deleteMeal = function (id) {
   if (!mealLogs[selectedDate]) return;
-  mealLogs[selectedDate] = mealLogs[selectedDate].filter(m => m.id !== id);
+  mealLogs[selectedDate] = mealLogs[selectedDate].filter(function (m) { return m.id !== id; });
   saveLogs();
-  renderDashboard();
+  refreshAllViews();
   if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 };
+
+function commitMealRecord(targetDate, targetMealType, data, imageDataUrl) {
+  const now = new Date();
+  const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const carbsVal = Number(data.carbs) || 0;
+  const entry = {
+    id: 'meal_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+    mealType: targetMealType,
+    time: timeStr,
+    foodName: (data.foodName || '食事メニュー').trim(),
+    calories: Math.round(Number(data.calories) || 0),
+    protein: Number(data.protein) || 0,
+    fat: Number(data.fat) || 0,
+    carbs: carbsVal,
+    sugar: data.sugar !== undefined ? Number(data.sugar) : Math.round(carbsVal * 0.85 * 10) / 10,
+    fiber: Number(data.fiber) || 0,
+    salt: Number(data.salt) || 0,
+    image: imageDataUrl || null
+  };
+  if (!mealLogs[targetDate]) mealLogs[targetDate] = [];
+  mealLogs[targetDate].unshift(entry);
+  saveLogs();
+  refreshAllViews();
+  if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
+  return entry;
+}
 
 // 4モード切替
 const modeBtns = {
@@ -224,29 +242,26 @@ const modePanels = {
 
 function switchInputMode(mode) {
   if (mode !== 'barcode') stopBarcodeCamera();
-  Object.keys(modeBtns).forEach(k => {
-    if (k === mode) {
-      modeBtns[k].className = 'py-1.5 px-1 rounded-lg bg-emerald-600 text-white shadow-2xs transition text-center';
-      modePanels[k].classList.remove('hidden');
-    } else {
-      modeBtns[k].className = 'py-1.5 px-1 rounded-lg text-emerald-800 hover:bg-white/70 transition text-center';
-      modePanels[k].classList.add('hidden');
-    }
+  Object.keys(modeBtns).forEach(function (k) {
+    modeBtns[k].className = (k === mode)
+      ? 'py-1.5 px-1 rounded-lg bg-emerald-600 text-white shadow-2xs transition text-center'
+      : 'py-1.5 px-1 rounded-lg text-emerald-800 hover:bg-white/70 transition text-center';
+    modePanels[k].classList.toggle('hidden', k !== mode);
   });
   document.getElementById('analysis-error').classList.add('hidden');
 }
 
-modeBtns.photo.addEventListener('click', () => switchInputMode('photo'));
-modeBtns.barcode.addEventListener('click', () => switchInputMode('barcode'));
-modeBtns.label.addEventListener('click', () => switchInputMode('label'));
-modeBtns.text.addEventListener('click', () => switchInputMode('text'));
+modeBtns.photo.addEventListener('click', function () { switchInputMode('photo'); });
+modeBtns.barcode.addEventListener('click', function () { switchInputMode('barcode'); });
+modeBtns.label.addEventListener('click', function () { switchInputMode('label'); });
+modeBtns.text.addEventListener('click', function () { switchInputMode('text'); });
 
 // バーコードスキャン
 function stopBarcodeCamera() {
   if (barcodeScanTimer) { clearInterval(barcodeScanTimer); barcodeScanTimer = null; }
-  if (barcodeStream) { barcodeStream.getTracks().forEach(t => t.stop()); barcodeStream = null; }
+  if (barcodeStream) { barcodeStream.getTracks().forEach(function (t) { t.stop(); }); barcodeStream = null; }
   if (html5QrScanner) {
-    try { html5QrScanner.stop().then(() => html5QrScanner.clear()).catch(() => {}); } catch (e) {}
+    try { html5QrScanner.stop().then(function () { html5QrScanner.clear(); }).catch(function () {}); } catch (e) {}
     html5QrScanner = null;
   }
   document.getElementById('barcode-camera-box').classList.add('hidden');
@@ -258,20 +273,16 @@ async function startBarcodeCamera() {
   const errEl = document.getElementById('analysis-error');
   errEl.classList.add('hidden');
   stopBarcodeCamera();
-
-  const box = document.getElementById('barcode-camera-box');
+  document.getElementById('barcode-camera-box').classList.remove('hidden');
   const video = document.getElementById('barcode-video');
-  const hintEl = document.getElementById('barcode-scan-hint');
-  box.classList.remove('hidden');
 
   if ('BarcodeDetector' in window) {
     try {
       const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
-      barcodeStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      barcodeStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
       video.srcObject = barcodeStream;
       await video.play();
-      hintEl.textContent = 'バーコードを枠内に合わせてください...';
-      barcodeScanTimer = setInterval(async () => {
+      barcodeScanTimer = setInterval(async function () {
         if (!video || video.readyState < 2) return;
         try {
           const codes = await detector.detect(video);
@@ -296,63 +307,45 @@ async function startBarcodeCamera() {
       await html5QrScanner.start(
         { facingMode: 'environment' },
         { fps: 10, qrbox: { width: 240, height: 110 } },
-        async (decodedText) => {
+        async function (decodedText) {
           const code = decodedText.trim();
           stopBarcodeCamera();
           document.getElementById('jan-code-input').value = code;
           await lookupBarcodeProduct(code);
         },
-        () => {}
+        function () {}
       );
       return;
     } catch (err) {
       stopBarcodeCamera();
-      errEl.textContent = 'カメラの起動に失敗しました。カメラ権限を許可するか、「画像から読取」またはJANコード手入力をお試しください。';
-      errEl.classList.remove('hidden');
-      return;
     }
   }
-
-  stopBarcodeCamera();
-  errEl.textContent = 'お使いのブラウザはライブバーコード検出に未対応です。「画像から読取」またはJANコード手入力をご利用ください。';
+  errEl.textContent = 'カメラを起動できませんでした。「画像から読取」またはJANコード手入力をお試しください。';
   errEl.classList.remove('hidden');
 }
 
 document.getElementById('start-barcode-cam-btn').addEventListener('click', startBarcodeCamera);
 document.getElementById('stop-barcode-cam-btn').addEventListener('click', stopBarcodeCamera);
-document.getElementById('barcode-photo-btn').addEventListener('click', () => document.getElementById('barcode-file-input').click());
-
-document.getElementById('barcode-file-input').addEventListener('change', async (e) => {
+document.getElementById('barcode-photo-btn').addEventListener('click', function () { document.getElementById('barcode-file-input').click(); });
+document.getElementById('barcode-file-input').addEventListener('change', async function (e) {
   const file = e.target.files[0];
   if (!file) return;
-  const errEl = document.getElementById('analysis-error');
-  errEl.classList.add('hidden');
-
   if ('BarcodeDetector' in window) {
     try {
       const bitmap = await createImageBitmap(file);
       const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
       const codes = await detector.detect(bitmap);
       if (codes && codes.length > 0 && codes[0].rawValue) {
-        const code = codes[0].rawValue.trim();
-        document.getElementById('jan-code-input').value = code;
-        await lookupBarcodeProduct(code);
+        document.getElementById('jan-code-input').value = codes[0].rawValue.trim();
+        await lookupBarcodeProduct(codes[0].rawValue.trim());
         return;
       }
     } catch (err) {}
   }
-
-  const apiKey = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
-  if (!apiKey) {
-    errEl.textContent = 'バーコードを読み取れませんでした。数字を下のJANコード欄に直接入力して検索してください。';
-    errEl.classList.remove('hidden');
-    return;
-  }
-  const dataUrl = await resizeImageToDataUrl(file, 960);
-  await analyzeBarcodeOrPackageImageWithGemini(dataUrl);
+  showAppToast('バーコードを検出できませんでした。JAN数字を手入力してください。', 'error');
 });
 
-document.getElementById('lookup-jan-btn').addEventListener('click', () => {
+document.getElementById('lookup-jan-btn').addEventListener('click', function () {
   lookupBarcodeProduct(document.getElementById('jan-code-input').value.trim());
 });
 
@@ -365,8 +358,6 @@ async function lookupBarcodeProduct(janCode) {
     return;
   }
   errEl.classList.add('hidden');
-  currentPreviewDataUrl = null;
-
   if (barcodeCache[cleaned]) {
     populateAnalysisResult(barcodeCache[cleaned]);
     return;
@@ -378,69 +369,54 @@ async function lookupBarcodeProduct(janCode) {
 
   try {
     const offRes = await fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(cleaned) + '.json');
-    let foundProduct = null;
-
     if (offRes.ok) {
       const offData = await offRes.json();
       if (offData.status === 1 && offData.product) {
         const p = offData.product;
         const n = p.nutriments || {};
-        const name = p.product_name_ja || p.product_name || p.generic_name || '';
+        const name = p.product_name_ja || p.product_name || '';
         const hasServing = n['energy-kcal_serving'] !== undefined || n['proteins_serving'] !== undefined;
         const suffix = hasServing ? '_serving' : '_100g';
         const unitLabel = hasServing ? (p.serving_size || '1食分') : '100gあたり';
-
         const kcal = Number(n['energy-kcal' + suffix] || (n['energy' + suffix] ? Number(n['energy' + suffix]) / 4.184 : 0));
         const prot = Number(n['proteins' + suffix] || 0);
         const fat = Number(n['fat' + suffix] || 0);
         const carbs = Number(n['carbohydrates' + suffix] || 0);
-        const sugar = Number(n['sugars' + suffix] || Math.round(carbs * 0.85 * 10) / 10);
-        const fiber = Number(n['fiber' + suffix] || 0);
-        const salt = Number(n['salt' + suffix] || (n['sodium' + suffix] ? Number(n['sodium' + suffix]) * 2.54 : 0));
 
-        if (name && (kcal > 0 || prot > 0 || carbs > 0)) {
-          foundProduct = {
+        if (name && (kcal > 0 || prot > 0)) {
+          const found = {
             foodName: name + '（' + unitLabel + '）',
             calories: Math.round(kcal),
             protein: Math.round(prot * 10) / 10,
             fat: Math.round(fat * 10) / 10,
             carbs: Math.round(carbs * 10) / 10,
-            sugar: Math.round(sugar * 10) / 10,
-            fiber: Math.round(fiber * 10) / 10,
-            salt: Math.round(salt * 100) / 100,
-            items: ['JAN: ' + cleaned, '基準量: ' + unitLabel],
-            advice: 'バーコードデータベース（Open Food Facts）から栄養成分を取得しました。食べた量に合わせて倍率を調整してください。',
+            sugar: Math.round(carbs * 0.85 * 10) / 10,
+            fiber: Number(n['fiber' + suffix] || 0),
+            salt: Math.round(Number(n['salt' + suffix] || 0) * 100) / 100,
+            items: ['JAN: ' + cleaned, unitLabel],
+            advice: 'オープン食品DBから取得しました。食べた量に合わせて倍率を調整してください。',
             sourceLabel: 'JAN DB'
           };
+          barcodeCache[cleaned] = found;
+          saveBarcodeCache();
+          populateAnalysisResult(found);
+          return;
         }
       }
     }
 
-    if (foundProduct) {
-      barcodeCache[cleaned] = foundProduct;
-      saveBarcodeCache();
-      populateAnalysisResult(foundProduct);
-      return;
-    }
-
     const apiKey = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
     if (!apiKey) {
-      errEl.innerHTML = 'JANコード <b>' + escapeHtml(cleaned) + '</b> はオープンDBに未登録でした。「成分表ラベル」タブからパッケージ裏面の栄養成分表示を撮影すると正確に読み取れます。';
+      errEl.textContent = 'オープンDBに未登録でした。「成分表ラベル」タブから裏面の成分表を撮影してください。';
       errEl.classList.remove('hidden');
       return;
     }
 
-    const promptText = [
-      'あなたは日本の食品・栄養データベースAIです。日本のJANコード（バーコード番号）「' + cleaned + '」に該当する市販食品・飲料・プロテイン・コンビニ商品を特定し、1個（または1食分）あたりの標準的な栄養成分表示を以下のJSON形式のみで返答してください。もし特定できない場合は foodName に "未特定商品 (JAN: ' + cleaned + ')" と入れてください。',
-      '{"foodName":"メーカー名・商品名（1個/1食あたり）","calories":0,"protein":0,"fat":0,"carbs":0,"sugar":0,"fiber":0,"salt":0,"items":["JAN: ' + cleaned + '"],"advice":"アドバイス"}'
-    ].join('\n');
-
-    const data = await callGeminiWithFallback(
-      apiKey,
-      { contents: [{ parts: [{ text: promptText }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } },
-      function () { lookupBtn.textContent = '再試行中...'; }
-    );
-
+    const promptText = '日本のJANコード「' + cleaned + '」の市販食品の1個（1食）あたりの栄養成分をJSONのみで返答してください。{"foodName":"商品名","calories":0,"protein":0,"fat":0,"carbs":0,"sugar":0,"fiber":0,"salt":0,"items":["JAN: ' + cleaned + '"],"advice":"一言アドバイス"}';
+    const data = await callGeminiWithFallback(apiKey, {
+      contents: [{ parts: [{ text: promptText }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+    });
     const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '{}';
     const parsed = JSON.parse(text);
     parsed.sourceLabel = 'JAN + AI';
@@ -456,49 +432,23 @@ async function lookupBarcodeProduct(janCode) {
   }
 }
 
-async function analyzeBarcodeOrPackageImageWithGemini(dataUrl) {
-  const apiKey = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
-  const errEl = document.getElementById('analysis-error');
-  try {
-    const base64Data = dataUrl.split(',')[1];
-    const mimeType = dataUrl.substring(dataUrl.indexOf(':') + 1, dataUrl.indexOf(';'));
-    const promptText = [
-      'この画像に写っているバーコード番号（JANコード）または商品パッケージから商品を特定し、1個（1食）あたりの栄養成分をJSONのみで返答してください。',
-      '{"foodName":"商品名","calories":0,"protein":0,"fat":0,"carbs":0,"sugar":0,"fiber":0,"salt":0,"items":["パッケージ読取"],"advice":"アドバイス"}'
-    ].join('\n');
-
-    const data = await callGeminiWithFallback(apiKey, {
-      contents: [{ parts: [{ text: promptText }, { inline_data: { mime_type: mimeType, data: base64Data } }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
-    });
-    const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '{}';
-    const parsed = JSON.parse(text);
-    parsed.sourceLabel = 'JAN画像';
-    populateAnalysisResult(parsed);
-  } catch (err) {
-    errEl.textContent = 'バーコード画像解析エラー: ' + err.message;
-    errEl.classList.remove('hidden');
-  }
-}
-
-// 料理写真 ＆ 成分表ラベルOCR
+// 料理写真・成分表ラベル・テキスト検索（バックグラウンド自動登録）
 const photoInput = document.getElementById('photo-input');
 const cameraInput = document.getElementById('camera-input');
 const labelCameraInput = document.getElementById('label-camera-input');
 const labelFileInput = document.getElementById('label-file-input');
 
-document.getElementById('trigger-camera-btn').addEventListener('click', (e) => { e.stopPropagation(); cameraInput.click(); });
-document.getElementById('trigger-file-btn').addEventListener('click', (e) => { e.stopPropagation(); photoInput.click(); });
-document.getElementById('drop-zone').addEventListener('click', () => { if (!currentPreviewDataUrl) photoInput.click(); });
-document.getElementById('trigger-label-cam-btn').addEventListener('click', () => labelCameraInput.click());
-document.getElementById('trigger-label-file-btn').addEventListener('click', () => labelFileInput.click());
+document.getElementById('trigger-camera-btn').addEventListener('click', function (e) { e.stopPropagation(); cameraInput.click(); });
+document.getElementById('trigger-file-btn').addEventListener('click', function (e) { e.stopPropagation(); photoInput.click(); });
+document.getElementById('drop-zone').addEventListener('click', function () { if (!currentPreviewDataUrl) photoInput.click(); });
+document.getElementById('trigger-label-cam-btn').addEventListener('click', function () { labelCameraInput.click(); });
+document.getElementById('trigger-label-file-btn').addEventListener('click', function () { labelFileInput.click(); });
 
-photoInput.addEventListener('change', (e) => handleImageFile(e.target.files[0], 'meal'));
-cameraInput.addEventListener('change', (e) => handleImageFile(e.target.files[0], 'meal'));
-labelCameraInput.addEventListener('change', (e) => handleImageFile(e.target.files[0], 'label'));
-labelFileInput.addEventListener('change', (e) => handleImageFile(e.target.files[0], 'label'));
-
-document.getElementById('clear-image-btn').addEventListener('click', (e) => { e.stopPropagation(); resetScanner(); });
+photoInput.addEventListener('change', function (e) { handleImageFile(e.target.files[0], 'meal'); });
+cameraInput.addEventListener('change', function (e) { handleImageFile(e.target.files[0], 'meal'); });
+labelCameraInput.addEventListener('change', function (e) { handleImageFile(e.target.files[0], 'label'); });
+labelFileInput.addEventListener('change', function (e) { handleImageFile(e.target.files[0], 'label'); });
+document.getElementById('clear-image-btn').addEventListener('click', function (e) { e.stopPropagation(); resetScanner(); });
 
 function resetScanner() {
   currentPreviewDataUrl = null;
@@ -514,37 +464,22 @@ function resetScanner() {
   document.getElementById('analysis-error').classList.add('hidden');
 }
 
-async function handleImageFile(file, scanKind) {
-  if (!file) return;
-  const resizedDataUrl = await resizeImageToDataUrl(file, 1024);
-  currentPreviewDataUrl = resizedDataUrl;
-
-  switchInputMode('photo');
-  document.getElementById('food-preview').src = resizedDataUrl;
-  document.getElementById('upload-placeholder').classList.add('hidden');
-  document.getElementById('preview-wrapper').classList.remove('hidden');
-  document.getElementById('analysis-error').classList.add('hidden');
-  document.getElementById('analysis-result-card').classList.add('hidden');
-
-  await analyzeImageWithGemini(resizedDataUrl, scanKind);
-}
-
 function resizeImageToDataUrl(file, maxDim) {
-  return new Promise((resolve) => {
+  return new Promise(function (resolve) {
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = function (e) {
       const img = new Image();
-      img.onload = () => {
-        let width = img.width, height = img.height;
-        if (width > maxDim || height > maxDim) {
-          if (width > height) { height = Math.round((height * maxDim) / width); width = maxDim; }
-          else { width = Math.round((width * maxDim) / height); height = maxDim; }
+      img.onload = function () {
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
         }
         const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.88));
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
       };
       img.src = e.target.result;
     };
@@ -552,123 +487,111 @@ function resizeImageToDataUrl(file, maxDim) {
   });
 }
 
-async function analyzeImageWithGemini(dataUrl, scanKind) {
+async function handleImageFile(file, scanKind) {
+  if (!file) return;
   const apiKey = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
-  const errEl = document.getElementById('analysis-error');
   if (!apiKey) {
-    errEl.innerHTML = '<b>Gemini APIキーが未設定です。</b>右上の「設定 / PWA」からAPIキーを登録すると画像・成分表ラベルのAI解析が有効になります。';
-    errEl.classList.remove('hidden');
+    showAppToast('Gemini APIキーが未設定です。設定画面から登録してください。', 'error');
     return;
   }
 
-  const overlay = document.getElementById('scanning-overlay');
-  const statusText = document.getElementById('scanning-status-text');
-  statusText.textContent = scanKind === 'label' ? '栄養成分表示ラベルの数値を読み取り中...' : 'AIが食材と栄養素を解析中...';
-  overlay.classList.remove('hidden');
+  const capturedDate = selectedDate;
+  const capturedMealType = selectedMealType;
+  const taskId = 'task_' + Date.now();
+  const resizedDataUrl = await resizeImageToDataUrl(file, 960);
+
+  photoInput.value = '';
+  cameraInput.value = '';
+  labelCameraInput.value = '';
+  labelFileInput.value = '';
+
+  pendingBackgroundTasks.push({ id: taskId, date: capturedDate, mealType: capturedMealType, label: scanKind === 'label' ? '成分表ラベル' : '料理写真' });
+  updatePendingBadge();
+  showAppToast(formatDisplayDate(capturedDate) + 'の「' + capturedMealType + '」をバックグラウンド解析中（移動OK）', 'pending');
 
   try {
-    const base64Data = dataUrl.split(',')[1];
-    const mimeType = dataUrl.substring(dataUrl.indexOf(':') + 1, dataUrl.indexOf(';'));
+    const base64Data = resizedDataUrl.split(',')[1];
+    const mimeType = resizedDataUrl.substring(resizedDataUrl.indexOf(':') + 1, resizedDataUrl.indexOf(';'));
     const promptText = scanKind === 'label'
-      ? [
-          'あなたは日本の食品表示OCR専門AIです。この画像に写っている「栄養成分表示」ラベルの表の数値を正確に読み取り、必ず以下のJSON形式のみで返答してください。',
-          '・単位基準（1個あたり、1食分あたり、100gあたり等）を foodName のカッコ内に記載してください。',
-          '・糖質と食物繊維が分かれて記載されておらず「炭水化物」のみの場合は、sugar に炭水化物と同じ値を入れ、fiber は 0 にしてください。',
-          '{"foodName":"商品名または栄養成分表示（1個/1食あたり）","calories":0,"protein":0,"fat":0,"carbs":0,"sugar":0,"fiber":0,"salt":0,"items":["成分表OCR読取"],"advice":"アドバイス"}'
-        ].join('\n')
-      : [
-          'あなたは日本の管理栄養士AIです。この食事写真に写っている料理・食材・おおよその分量を分析し、必ず以下のJSON形式のみで返答してください。',
-          '{"foodName":"料理名（日本語）","calories":0,"protein":0,"fat":0,"carbs":0,"sugar":0,"fiber":0,"salt":0,"items":["食材1","食材2"],"advice":"アドバイス"}'
-        ].join('\n');
+      ? '日本の「栄養成分表示」ラベルの表の数値を正確に読み取りJSONのみで返答してください。{"foodName":"商品名（1個/1食あたり）","calories":0,"protein":0,"fat":0,"carbs":0,"sugar":0,"fiber":0,"salt":0}'
+      : '食事写真に写っている料理・分量を分析しJSONのみで返答してください。{"foodName":"料理名","calories":0,"protein":0,"fat":0,"carbs":0,"sugar":0,"fiber":0,"salt":0}';
 
-    const data = await callGeminiWithFallback(
-      apiKey,
-      {
-        contents: [{ parts: [{ text: promptText }, { inline_data: { mime_type: mimeType, data: base64Data } }] }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
-      },
-      function (msg) { statusText.textContent = msg; }
-    );
+    const data = await callGeminiWithFallback(apiKey, {
+      contents: [{ parts: [{ text: promptText }, { inline_data: { mime_type: mimeType, data: base64Data } }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+    });
 
     const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '{}';
     const parsed = JSON.parse(text);
-    parsed.sourceLabel = scanKind === 'label' ? '成分表OCR' : '写真AI';
-    populateAnalysisResult(parsed);
+    const saved = commitMealRecord(capturedDate, capturedMealType, parsed, resizedDataUrl);
+    showAppToast('完了: ' + formatDisplayDate(capturedDate) + '「' + capturedMealType + '」に『' + saved.foodName + '』(' + saved.calories + 'kcal)を登録しました', 'success');
   } catch (err) {
-    errEl.textContent = '解析エラー: ' + err.message;
-    errEl.classList.remove('hidden');
+    showAppToast('解析エラー: ' + err.message, 'error');
   } finally {
-    overlay.classList.add('hidden');
+    pendingBackgroundTasks = pendingBackgroundTasks.filter(function (t) { return t.id !== taskId; });
+    updatePendingBadge();
   }
 }
 
-// テキストで料理検索
 async function analyzeFoodTextWithGemini(queryText) {
   const cleaned = (queryText || '').trim();
-  const errEl = document.getElementById('analysis-error');
   if (!cleaned) {
-    errEl.textContent = '料理名や食べた内容を入力してください。';
-    errEl.classList.remove('hidden');
+    showAppToast('料理名や食べた内容を入力してください', 'error');
     return;
   }
 
-  errEl.classList.add('hidden');
-  currentPreviewDataUrl = null;
-  const apiKey = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
+  const capturedDate = selectedDate;
+  const capturedMealType = selectedMealType;
+  document.getElementById('food-text-query').value = '';
 
+  const apiKey = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '').trim();
   if (!apiKey) {
-    const matched = LOCAL_QUICK_FOODS.find(item => item.keywords.some(kw => cleaned.includes(kw)));
+    const matched = LOCAL_QUICK_FOODS.find(function (item) {
+      return item.keywords.some(function (kw) { return cleaned.indexOf(kw) !== -1; });
+    });
     if (matched) {
-      populateAnalysisResult(matched);
+      const saved = commitMealRecord(capturedDate, capturedMealType, matched, null);
+      showAppToast(formatDisplayDate(capturedDate) + '「' + capturedMealType + '」に『' + saved.foodName + '』を登録しました', 'success');
       return;
     }
-    errEl.innerHTML = '<b>Gemini APIキーが未設定です。</b>右上の「設定 / PWA」からAPIキーを登録すると、あらゆる料理名・外食メニューの栄養検索が可能になります。';
-    errEl.classList.remove('hidden');
+    showAppToast('Gemini APIキーが未設定です。設定画面から登録してください。', 'error');
     return;
   }
 
-  const btn = document.getElementById('analyze-text-btn');
-  const btnLabel = document.getElementById('analyze-text-btn-label');
-  btn.disabled = true;
-  btnLabel.textContent = 'AIが栄養データを検索・計算中...';
+  const taskId = 'task_' + Date.now() + '_' + Math.floor(Math.random() * 100);
+  pendingBackgroundTasks.push({ id: taskId, date: capturedDate, mealType: capturedMealType, label: cleaned });
+  updatePendingBadge();
+  showAppToast(formatDisplayDate(capturedDate) + '「' + capturedMealType + '」に『' + cleaned + '』を検索中（移動OK）', 'pending');
 
   try {
-    const promptText = [
-      'あなたは日本の管理栄養士AIです。ユーザーが食べた料理・食品のテキスト記述「' + cleaned + '」について、日本の一般的な栄養成分表や外食・コンビニの標準的な栄養価をもとに合計栄養素を推定し、必ず以下のJSON形式のみで返答してください。',
-      '{"foodName":"整理した料理名（分量含む）","calories":0,"protein":0,"fat":0,"carbs":0,"sugar":0,"fiber":0,"salt":0,"items":["内訳1","内訳2"],"advice":"アドバイス"}'
-    ].join('\n');
-
-    const data = await callGeminiWithFallback(
-      apiKey,
-      { contents: [{ parts: [{ text: promptText }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } },
-      function (msg) { btnLabel.textContent = msg; }
-    );
-
+    const promptText = '日本の管理栄養士AIとして、食べた料理「' + cleaned + '」の標準的な合計栄養素を推定しJSONのみで返答してください。{"foodName":"料理名（分量含む）","calories":0,"protein":0,"fat":0,"carbs":0,"sugar":0,"fiber":0,"salt":0}';
+    const data = await callGeminiWithFallback(apiKey, {
+      contents: [{ parts: [{ text: promptText }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+    });
     const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '{}';
     const parsed = JSON.parse(text);
-    parsed.sourceLabel = data._usedModel === 'gemini-3.8-flash-lite' ? 'テキストAI(Lite)' : 'テキストAI';
-    populateAnalysisResult(parsed);
+    const saved = commitMealRecord(capturedDate, capturedMealType, parsed, null);
+    showAppToast('完了: ' + formatDisplayDate(capturedDate) + '「' + capturedMealType + '」に『' + saved.foodName + '』(' + saved.calories + 'kcal)を登録しました', 'success');
   } catch (err) {
-    errEl.textContent = '検索エラー: ' + err.message;
-    errEl.classList.remove('hidden');
+    showAppToast('検索エラー: ' + err.message, 'error');
   } finally {
-    btn.disabled = false;
-    btnLabel.textContent = 'AIで栄養素を調べる';
+    pendingBackgroundTasks = pendingBackgroundTasks.filter(function (t) { return t.id !== taskId; });
+    updatePendingBadge();
   }
 }
 
-document.getElementById('analyze-text-btn').addEventListener('click', () => {
+document.getElementById('analyze-text-btn').addEventListener('click', function () {
   analyzeFoodTextWithGemini(document.getElementById('food-text-query').value);
 });
 
-document.querySelectorAll('.quick-text-chip').forEach(chip => {
-  chip.addEventListener('click', () => {
-    const q = chip.dataset.query;
-    document.getElementById('food-text-query').value = q;
-    analyzeFoodTextWithGemini(q);
+document.querySelectorAll('.quick-text-chip').forEach(function (chip) {
+  chip.addEventListener('click', function () {
+    analyzeFoodTextWithGemini(chip.getAttribute('data-query'));
   });
 });
 
+// サンプル・バーコード用の結果カード表示と手動保存
 function populateAnalysisResult(data) {
   currentAnalysisBase = {
     foodName: data.foodName || '食事メニュー',
@@ -683,22 +606,15 @@ function populateAnalysisResult(data) {
     advice: data.advice || '栄養バランスを意識して記録を続けましょう。',
     sourceLabel: data.sourceLabel || ''
   };
-
   const badge = document.getElementById('res-source-badge');
-  if (currentAnalysisBase.sourceLabel) {
-    badge.textContent = currentAnalysisBase.sourceLabel;
-    badge.classList.remove('hidden');
-  } else {
-    badge.classList.add('hidden');
-  }
-
+  badge.textContent = currentAnalysisBase.sourceLabel;
+  badge.classList.toggle('hidden', !currentAnalysisBase.sourceLabel);
   document.getElementById('portion-multiplier').value = '1';
   document.getElementById('res-food-name').value = currentAnalysisBase.foodName;
   applyMultiplier(1);
-
-  document.getElementById('res-items-tags').innerHTML = currentAnalysisBase.items
-    .map(item => '<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">' + escapeHtml(item) + '</span>')
-    .join('');
+  document.getElementById('res-items-tags').innerHTML = currentAnalysisBase.items.map(function (i) {
+    return '<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">' + escapeHtml(i) + '</span>';
+  }).join('');
   document.getElementById('res-advice').textContent = currentAnalysisBase.advice;
   document.getElementById('analysis-result-card').classList.remove('hidden');
 }
@@ -714,69 +630,45 @@ function applyMultiplier(mult) {
   document.getElementById('res-salt').value = (currentAnalysisBase.salt * mult).toFixed(1);
 }
 
-document.getElementById('portion-multiplier').addEventListener('change', (e) => applyMultiplier(Number(e.target.value)));
-
-document.querySelectorAll('.sample-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const sample = SAMPLE_MEALS[btn.dataset.sample];
-    if (!sample) return;
-    currentPreviewDataUrl = null;
-    document.getElementById('upload-placeholder').classList.remove('hidden');
-    document.getElementById('preview-wrapper').classList.add('hidden');
-    document.getElementById('analysis-error').classList.add('hidden');
-    populateAnalysisResult(sample);
+document.getElementById('portion-multiplier').addEventListener('change', function (e) { applyMultiplier(Number(e.target.value)); });
+document.querySelectorAll('.sample-btn').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    const sample = SAMPLE_MEALS[btn.getAttribute('data-sample')];
+    if (sample) populateAnalysisResult(sample);
   });
 });
 
-document.getElementById('save-meal-btn').addEventListener('click', () => {
-  const now = new Date();
-  const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-  const entry = {
-    id: 'meal_' + Date.now(),
-    mealType: selectedMealType,
-    time: timeStr,
-    foodName: document.getElementById('res-food-name').value.trim() || '食事',
-    calories: Number(document.getElementById('res-calories').value) || 0,
-    protein: Number(document.getElementById('res-protein').value) || 0,
-    fat: Number(document.getElementById('res-fat').value) || 0,
-    carbs: Number(document.getElementById('res-carbs').value) || 0,
-    sugar: Number(document.getElementById('res-sugar').value) || 0,
-    fiber: Number(document.getElementById('res-fiber').value) || 0,
-    salt: Number(document.getElementById('res-salt').value) || 0,
-    image: currentPreviewDataUrl
+document.getElementById('save-meal-btn').addEventListener('click', function () {
+  const data = {
+    foodName: document.getElementById('res-food-name').value,
+    calories: document.getElementById('res-calories').value,
+    protein: document.getElementById('res-protein').value,
+    fat: document.getElementById('res-fat').value,
+    carbs: document.getElementById('res-carbs').value,
+    sugar: document.getElementById('res-sugar').value,
+    fiber: document.getElementById('res-fiber').value,
+    salt: document.getElementById('res-salt').value
   };
-
-  if (!mealLogs[selectedDate]) mealLogs[selectedDate] = [];
-  mealLogs[selectedDate].unshift(entry);
-  saveLogs();
-
-  if (document.getElementById('also-save-favorite-chk').checked) {
-    addMealToFavorites(entry);
-  }
-
-  document.getElementById('food-text-query').value = '';
-  document.getElementById('jan-code-input').value = '';
-  renderDashboard();
+  const saved = commitMealRecord(selectedDate, selectedMealType, data, currentPreviewDataUrl);
+  if (document.getElementById('also-save-favorite-chk').checked) addMealToFavorites(saved);
   resetScanner();
-  if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
+  showAppToast(saved.foodName + ' を記録しました', 'success');
 });
 
-// Google Health / Fit OAuth 体重データ同期
+// Google Health 体重同期
 function upsertWeightEntry(dateStr, weightKg) {
   const rounded = Math.round(Number(weightKg) * 10) / 10;
-  const idx = weightHistory.findIndex(w => w.date === dateStr);
+  const idx = weightHistory.findIndex(function (w) { return w.date === dateStr; });
   if (idx >= 0) weightHistory[idx].weight = rounded;
   else weightHistory.push({ date: dateStr, weight: rounded });
-  weightHistory.sort((a, b) => a.date.localeCompare(b.date));
+  weightHistory.sort(function (a, b) { return a.date.localeCompare(b.date); });
   weightHistory = weightHistory.slice(-60);
 }
 
 function recordWeightPoint(weightKg, sourceName, dateStrOverride) {
   const rounded = Math.round(Number(weightKg) * 10) / 10;
-  const targetDate = dateStrOverride || getTodayStr();
-  upsertWeightEntry(targetDate, rounded);
+  upsertWeightEntry(dateStrOverride || getTodayStr(), rounded);
   saveWeightHistory();
-
   userProfile.weight = rounded;
   const now = new Date();
   userProfile.lastSyncedAt = (now.getMonth() + 1) + '/' + now.getDate() + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
@@ -790,101 +682,68 @@ function recordWeightPoint(weightKg, sourceName, dateStrOverride) {
   document.getElementById('prof-weight').value = rounded;
   updateTDEEPreviewInModal();
   renderWeightHistory();
-  renderDashboard();
-  if (activeView === 'trends') renderTrendsView();
+  refreshAllViews();
   if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 }
 
 function renderWeightHistory() {
   const box = document.getElementById('weight-history-box');
-  const spark = document.getElementById('weight-sparkline');
-  const diffBadge = document.getElementById('weight-diff-badge');
   const recent = weightHistory.slice(-10);
-  if (recent.length === 0) {
-    box.classList.add('hidden');
-    return;
-  }
+  if (recent.length === 0) { box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
-  const weights = recent.map(w => w.weight);
+  const weights = recent.map(function (w) { return w.weight; });
   const minW = Math.min.apply(null, weights) - 0.5;
   const maxW = Math.max.apply(null, weights) + 0.5;
   const range = Math.max(1, maxW - minW);
-
-  if (recent.length >= 2) {
-    const diff = (recent[recent.length - 1].weight - recent[0].weight).toFixed(1);
-    diffBadge.textContent = (diff > 0 ? '+' : '') + diff + ' kg';
-  } else {
-    diffBadge.textContent = recent[0].weight.toFixed(1) + ' kg';
-  }
-
-  spark.innerHTML = recent.map(pt => {
+  document.getElementById('weight-diff-badge').textContent = recent.length >= 2
+    ? (((recent[recent.length - 1].weight - recent[0].weight) > 0 ? '+' : '') + (recent[recent.length - 1].weight - recent[0].weight).toFixed(1) + ' kg')
+    : (recent[0].weight.toFixed(1) + ' kg');
+  document.getElementById('weight-sparkline').innerHTML = recent.map(function (pt) {
     const hPct = Math.max(20, Math.round(((pt.weight - minW) / range) * 100));
-    return '<div class="flex-1 flex flex-col items-center gap-0.5" title="' + pt.date + ': ' + pt.weight + 'kg">' +
-      '<span class="text-[9px] font-bold text-slate-600">' + pt.weight.toFixed(1) + '</span>' +
-      '<div class="w-full bg-emerald-500/85 rounded-t" style="height: ' + (hPct * 0.34) + 'px"></div>' +
-    '</div>';
+    return '<div class="flex-1 flex flex-col items-center gap-0.5"><span class="text-[9px] font-bold text-slate-600">' + pt.weight.toFixed(1) + '</span><div class="w-full bg-emerald-500/85 rounded-t" style="height:' + (hPct * 0.34) + 'px"></div></div>';
   }).join('');
 }
 
 async function syncFromGoogleFit() {
   const clientId = (localStorage.getItem(STORAGE_KEYS.GOOGLE_CLIENT_ID) || '').trim();
   const statusBadge = document.getElementById('modal-health-status');
-
   if (!clientId) {
     openProfileModal();
     statusBadge.textContent = 'OAuth未設定';
-    statusBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
-    alert('Google Healthから体重を自動取得するには、右上の設定ボタンからGoogle Cloud OAuth クライアントIDを登録してください。（「デモデータで同期テスト」は今すぐ試せます）');
+    alert('Google Cloud OAuth クライアントIDを設定画面から登録してください。');
     return;
   }
-
   if (!window.google || !google.accounts || !google.accounts.oauth2) {
-    alert('Google認証ライブラリの読み込み中です。数秒後にもう一度お試しください。');
+    alert('Google認証ライブラリの読み込み中です。数秒後にお試しください。');
     return;
   }
-
   statusBadge.textContent = 'Google認証中...';
   const tokenClient = google.accounts.oauth2.initTokenClient({
     client_id: clientId,
     scope: 'https://www.googleapis.com/auth/fitness.body.read',
-    callback: async (tokenResponse) => {
-      if (tokenResponse.error) {
-        statusBadge.textContent = '認証エラー';
-        return;
-      }
+    callback: async function (tokenResponse) {
+      if (tokenResponse.error) { statusBadge.textContent = '認証エラー'; return; }
       try {
-        statusBadge.textContent = '体重データ取得中...';
-        const endTimeNs = Date.now() * 1000000;
-        const startTimeNs = (Date.now() - 30 * 24 * 60 * 60 * 1000) * 1000000;
-        const res = await fetch(
-          'https://www.googleapis.com/fitness/v1/users/me/dataSources/derived:com.google.weight:com.google.android.gms:merge_weight/datasets/' + startTimeNs + '-' + endTimeNs,
-          { headers: { Authorization: 'Bearer ' + tokenResponse.access_token } }
-        );
+        const endNs = Date.now() * 1000000;
+        const startNs = (Date.now() - 30 * 24 * 60 * 60 * 1000) * 1000000;
+        const res = await fetch('https://www.googleapis.com/fitness/v1/users/me/dataSources/derived:com.google.weight:com.google.android.gms:merge_weight/datasets/' + startNs + '-' + endNs, {
+          headers: { Authorization: 'Bearer ' + tokenResponse.access_token }
+        });
         const data = await res.json();
         const points = data.point || [];
-        if (points.length === 0) {
-          statusBadge.textContent = '直近30日の記録なし';
-          alert('Google Fit / Health に直近30日間の体重データが見つかりませんでした。');
-          return;
-        }
-        points.forEach(pt => {
-          const ms = Math.floor(Number(pt.endTimeNanos || pt.startTimeNanos) / 1000000);
-          const dt = new Date(ms);
+        if (points.length === 0) { statusBadge.textContent = '記録なし'; return; }
+        points.forEach(function (pt) {
+          const dt = new Date(Math.floor(Number(pt.endTimeNanos || pt.startTimeNanos) / 1000000));
           const dStr = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
           upsertWeightEntry(dStr, pt.value[0].fpVal);
         });
-        const latestPoint = points[points.length - 1];
-        const latestKg = latestPoint.value[0].fpVal;
-        const latestMs = Math.floor(Number(latestPoint.endTimeNanos || latestPoint.startTimeNanos) / 1000000);
-        const latestDt = new Date(latestMs);
+        const latest = points[points.length - 1];
+        const latestDt = new Date(Math.floor(Number(latest.endTimeNanos || latest.startTimeNanos) / 1000000));
         const latestDateStr = latestDt.getFullYear() + '-' + String(latestDt.getMonth() + 1).padStart(2, '0') + '-' + String(latestDt.getDate()).padStart(2, '0');
-
-        recordWeightPoint(latestKg, 'Google Health', latestDateStr);
-        statusBadge.textContent = '同期完了 (' + latestKg.toFixed(1) + 'kg)';
-        statusBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        recordWeightPoint(latest.value[0].fpVal, 'Google Health', latestDateStr);
+        statusBadge.textContent = '同期完了 (' + Number(latest.value[0].fpVal).toFixed(1) + 'kg)';
       } catch (err) {
         statusBadge.textContent = '取得失敗';
-        alert('体重データの取得に失敗しました: ' + err.message);
       }
     }
   });
@@ -892,18 +751,10 @@ async function syncFromGoogleFit() {
 }
 
 function runDemoHealthSync() {
-  const current = Number(userProfile.weight) || 100.0;
-  const simulated = Math.max(40, Math.round((current - 0.3) * 10) / 10);
-  if (weightHistory.length < 3) {
-    upsertWeightEntry(shiftDate(getTodayStr(), -6), Math.round((current + 1.1) * 10) / 10);
-    upsertWeightEntry(shiftDate(getTodayStr(), -4), Math.round((current + 0.7) * 10) / 10);
-    upsertWeightEntry(shiftDate(getTodayStr(), -2), Math.round((current + 0.3) * 10) / 10);
-    upsertWeightEntry(shiftDate(getTodayStr(), -1), current);
-  }
-  recordWeightPoint(simulated, 'Google Health (Demo)', getTodayStr());
-  const statusBadge = document.getElementById('modal-health-status');
-  statusBadge.textContent = '同期完了 (' + simulated.toFixed(1) + 'kg)';
-  statusBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+  const cur = Number(userProfile.weight) || 100.0;
+  const sim = Math.max(40, Math.round((cur - 0.3) * 10) / 10);
+  recordWeightPoint(sim, 'Demo', getTodayStr());
+  document.getElementById('modal-health-status').textContent = '同期完了 (' + sim.toFixed(1) + 'kg)';
 }
 
 // モーダル制御
@@ -912,15 +763,14 @@ const goalsModal = document.getElementById('goals-modal');
 const settingsModal = document.getElementById('settings-modal');
 
 function getFormProfileValues() {
-  return {
-    ...userProfile,
+  return Object.assign({}, userProfile, {
     gender: document.getElementById('prof-gender').value,
     age: Number(document.getElementById('prof-age').value) || 44,
     height: Number(document.getElementById('prof-height').value) || 175,
     weight: Number(document.getElementById('prof-weight').value) || 100,
     activity: Number(document.getElementById('prof-activity').value) || 1.725,
     goalMode: Number(document.getElementById('prof-goal-mode').value) || 0
-  };
+  });
 }
 
 function updateTDEEPreviewInModal() {
@@ -928,7 +778,7 @@ function updateTDEEPreviewInModal() {
   document.getElementById('calc-bmr-preview').textContent = calc.bmr.toLocaleString();
   document.getElementById('calc-tdee-preview').textContent = calc.tdee.toLocaleString();
   document.getElementById('calc-target-cal-preview').textContent = calc.targetCalories.toLocaleString();
-  document.getElementById('calc-macro-preview').textContent = 'P: ' + calc.protein + 'g (体重×1.5g) / F: ' + calc.fat + 'g (20%) / C: ' + calc.carbs + 'g';
+  document.getElementById('calc-macro-preview').textContent = 'P: ' + calc.protein + 'g / F: ' + calc.fat + 'g / C: ' + calc.carbs + 'g';
 }
 
 function openProfileModal() {
@@ -963,18 +813,18 @@ window.openSettingsModal = function () {
 
 document.getElementById('open-profile-btn').addEventListener('click', openProfileModal);
 document.getElementById('banner-edit-profile-btn').addEventListener('click', openProfileModal);
-document.getElementById('close-profile-btn').addEventListener('click', () => profileModal.classList.add('hidden'));
+document.getElementById('close-profile-btn').addEventListener('click', function () { profileModal.classList.add('hidden'); });
 document.getElementById('open-goals-btn').addEventListener('click', openGoalsModal);
-document.getElementById('close-goals-btn').addEventListener('click', () => goalsModal.classList.add('hidden'));
+document.getElementById('close-goals-btn').addEventListener('click', function () { goalsModal.classList.add('hidden'); });
 document.getElementById('open-settings-btn').addEventListener('click', openSettingsModal);
-document.getElementById('close-settings-btn').addEventListener('click', () => settingsModal.classList.add('hidden'));
+document.getElementById('close-settings-btn').addEventListener('click', function () { settingsModal.classList.add('hidden'); });
 
-['prof-gender', 'prof-age', 'prof-height', 'prof-weight', 'prof-activity', 'prof-goal-mode'].forEach(id => {
+['prof-gender', 'prof-age', 'prof-height', 'prof-weight', 'prof-activity', 'prof-goal-mode'].forEach(function (id) {
   document.getElementById(id).addEventListener('input', updateTDEEPreviewInModal);
   document.getElementById(id).addEventListener('change', updateTDEEPreviewInModal);
 });
 
-document.getElementById('apply-tdee-goals-btn').addEventListener('click', () => {
+document.getElementById('apply-tdee-goals-btn').addEventListener('click', function () {
   userProfile = getFormProfileValues();
   upsertWeightEntry(getTodayStr(), userProfile.weight);
   saveWeightHistory();
@@ -983,24 +833,22 @@ document.getElementById('apply-tdee-goals-btn').addEventListener('click', () => 
   dailyGoals = { calories: calc.targetCalories, protein: calc.protein, fat: calc.fat, carbs: calc.carbs, sugar: calc.sugar, fiber: calc.fiber, salt: calc.salt };
   saveGoals();
   profileModal.classList.add('hidden');
-  renderDashboard();
-  if (activeView === 'trends') renderTrendsView();
+  refreshAllViews();
   if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 });
 
-document.getElementById('profile-form').addEventListener('submit', (e) => {
+document.getElementById('profile-form').addEventListener('submit', function (e) {
   e.preventDefault();
   userProfile = getFormProfileValues();
   upsertWeightEntry(getTodayStr(), userProfile.weight);
   saveWeightHistory();
   saveProfile();
   profileModal.classList.add('hidden');
-  renderDashboard();
-  if (activeView === 'trends') renderTrendsView();
+  refreshAllViews();
   if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 });
 
-document.getElementById('recalc-from-tdee-btn').addEventListener('click', () => {
+document.getElementById('recalc-from-tdee-btn').addEventListener('click', function () {
   const calc = calculateTDEEData(userProfile);
   document.getElementById('goal-cal-input').value = calc.targetCalories;
   document.getElementById('goal-p-input').value = calc.protein;
@@ -1011,7 +859,7 @@ document.getElementById('recalc-from-tdee-btn').addEventListener('click', () => 
   document.getElementById('goal-salt-input').value = calc.salt;
 });
 
-document.getElementById('goals-form').addEventListener('submit', (e) => {
+document.getElementById('goals-form').addEventListener('submit', function (e) {
   e.preventDefault();
   dailyGoals = {
     calories: Number(document.getElementById('goal-cal-input').value) || 2500,
@@ -1024,15 +872,15 @@ document.getElementById('goals-form').addEventListener('submit', (e) => {
   };
   saveGoals();
   goalsModal.classList.add('hidden');
-  renderDashboard();
-  if (activeView === 'trends') renderTrendsView();
+  refreshAllViews();
   if (typeof triggerAutoCloudBackupIfReady === 'function') triggerAutoCloudBackupIfReady();
 });
 
-document.getElementById('settings-form').addEventListener('submit', (e) => {
+document.getElementById('settings-form').addEventListener('submit', function (e) {
   e.preventDefault();
   localStorage.setItem(STORAGE_KEYS.GEMINI_KEY, document.getElementById('gemini-api-key-input').value.trim());
   localStorage.setItem(STORAGE_KEYS.GOOGLE_CLIENT_ID, document.getElementById('google-client-id-input').value.trim());
+  localStorage.removeItem(STORAGE_KEYS.MODELS_CACHE);
   checkApiKeyStatus();
   settingsModal.classList.add('hidden');
 });
@@ -1041,21 +889,20 @@ document.getElementById('connect-google-health-btn').addEventListener('click', s
 document.getElementById('quick-sync-health-btn').addEventListener('click', syncFromGoogleFit);
 document.getElementById('demo-health-sync-btn').addEventListener('click', runDemoHealthSync);
 
-document.querySelectorAll('.meal-tab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    selectedMealType = tab.dataset.meal;
-    document.querySelectorAll('.meal-tab').forEach(t => { t.className = 'meal-tab py-1.5 rounded-lg text-slate-600 transition'; });
+document.querySelectorAll('.meal-tab').forEach(function (tab) {
+  tab.addEventListener('click', function () {
+    selectedMealType = tab.getAttribute('data-meal');
+    document.querySelectorAll('.meal-tab').forEach(function (t) { t.className = 'meal-tab py-1.5 rounded-lg text-slate-600 transition'; });
     tab.className = 'meal-tab py-1.5 rounded-lg bg-white text-emerald-700 shadow-xs transition';
     renderFavorites();
   });
 });
 
-document.getElementById('prev-day-btn').addEventListener('click', () => { selectedDate = shiftDate(selectedDate, -7); renderDashboard(); });
-document.getElementById('next-day-btn').addEventListener('click', () => { selectedDate = shiftDate(selectedDate, 7); renderDashboard(); });
-document.getElementById('today-btn').addEventListener('click', () => { selectedDate = getTodayStr(); renderDashboard(); });
+document.getElementById('prev-day-btn').addEventListener('click', function () { selectedDate = shiftDate(selectedDate, -7); refreshAllViews(); });
+document.getElementById('next-day-btn').addEventListener('click', function () { selectedDate = shiftDate(selectedDate, 7); refreshAllViews(); });
+document.getElementById('today-btn').addEventListener('click', function () { selectedDate = getTodayStr(); refreshAllViews(); });
 
-// アプリ起動
 initPWA();
 checkApiKeyStatus();
 renderFavorites();
-renderDashboard();
+refreshAllViews();
