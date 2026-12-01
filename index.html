@@ -61,29 +61,16 @@
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <!-- 「今日」クイックジャンプボタン -->
-        <button type="button" id="today-btn" class="px-2.5 py-1.5 rounded-lg border border-emerald-500 text-emerald-700 bg-white hover:bg-emerald-50 text-xs font-extrabold transition">
-          今日
-        </button>
-
-        <!-- カレンダーピッカー -->
+        <button type="button" id="today-btn" class="px-2.5 py-1.5 rounded-lg border border-emerald-500 text-emerald-700 bg-white hover:bg-emerald-50 text-xs font-extrabold transition">今日</button>
         <label class="relative inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer transition" title="カレンダーから日付を選択">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
           <span id="calendar-today-dot" class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-rose-500"></span>
           <input type="date" id="header-date-picker" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
         </label>
-
-        <!-- Google Drive クラウド同期ボタン -->
         <button type="button" id="cloud-sync-btn" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-800 transition" title="Google Driveへクラウド保存・同期">
-          <svg id="cloud-sync-icon" class="w-3.5 h-3.5 text-sky-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
-          </svg>
+          <svg id="cloud-sync-icon" class="w-3.5 h-3.5 text-sky-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" /></svg>
           <span id="cloud-sync-text" class="hidden sm:inline">Drive同期</span>
         </button>
-
-        <!-- TDEE・目標・設定ボタン -->
         <button id="open-profile-btn" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-800 transition">
           <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
           <span>TDEE</span>
@@ -102,19 +89,17 @@
     <!-- 中段：週間カレンダーストリップ -->
     <div id="date-nav-controls" class="bg-white border-t border-slate-100 py-2">
       <div class="max-w-5xl mx-auto px-2 sm:px-4 flex items-center justify-between gap-1">
-        <button type="button" id="prev-day-btn" class="p-2 rounded-full hover:bg-slate-100 active:bg-slate-200 text-slate-500 transition shrink-0" title="前の日へ">
+        <button type="button" id="prev-day-btn" class="p-2 rounded-full hover:bg-slate-100 active:bg-slate-200 text-slate-500 transition shrink-0" title="前の週へ">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
         </button>
-
         <div id="week-strip-days" class="flex-1 grid grid-cols-7 gap-1 sm:gap-2 max-w-xl mx-auto"></div>
-
-        <button type="button" id="next-day-btn" class="p-2 rounded-full hover:bg-slate-100 active:bg-slate-200 text-slate-500 transition shrink-0" title="次の日へ">
+        <button type="button" id="next-day-btn" class="p-2 rounded-full hover:bg-slate-100 active:bg-slate-200 text-slate-500 transition shrink-0" title="次の週へ">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
         </button>
       </div>
     </div>
 
-    <!-- 下段：日別の食事記録 / 推移グラフ切替タブ ＋ クラウド同期ステータス -->
+    <!-- 下段：日別の食事記録 / 推移グラフ切替タブ -->
     <div class="bg-slate-50/90 border-t border-slate-200/70">
       <div class="max-w-5xl mx-auto px-4 py-1.5 flex items-center justify-between gap-3">
         <div class="inline-flex bg-slate-200/80 p-0.5 rounded-xl text-xs font-bold">
@@ -127,26 +112,27 @@
             推移グラフ（7日・30日）
           </button>
         </div>
-        <span class="text-[11px] text-slate-500 font-medium truncate" id="nav-sub-hint">ローカル保存中（Drive同期でクラウドバックアップ）</span>
+        <span class="text-[11px] text-slate-500 font-medium truncate" id="nav-sub-hint">他の画面に移動してもAI解析はバックグラウンドで自動登録されます</span>
       </div>
     </div>
   </header>
 
   <div id="api-key-warning-bar" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900">
     <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
-      <span>写真・成分表ラベルのAI解析には <b>Gemini APIキー</b> が必要です（バーコードDB検索・サンプルはキー不要で動作します）。</span>
+      <span>AI栄養解析・AI献立相談を使うには <b>Gemini APIキー</b> の設定が必要です。</span>
       <button onclick="openSettingsModal()" class="font-bold underline text-amber-950 hover:text-emerald-700">今すぐ設定する →</button>
     </div>
   </div>
 
   <!-- ビュー1：日別の食事記録 -->
   <main id="daily-view" class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- 左カラム：食事記録・スキャン＋AI献立相談 (5 cols) -->
     <section class="lg:col-span-5 flex flex-col gap-5">
       <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
         <div class="p-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h2 class="font-bold text-slate-900 text-base">食事を記録・スキャン</h2>
-            <p class="text-xs text-slate-500">料理写真・バーコード・成分表ラベル・テキスト検索</p>
+            <p class="text-xs text-slate-500">料理写真・バーコード・成分表・テキスト検索</p>
           </div>
           <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -171,7 +157,7 @@
 
           <!-- パネルA：料理写真スキャン -->
           <div id="photo-input-panel">
-            <div id="drop-zone" class="relative rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 hover:bg-emerald-50/40 hover:border-emerald-400 transition cursor-pointer overflow-hidden min-h-[195px] flex flex-col items-center justify-center p-5 text-center">
+            <div id="drop-zone" class="relative rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 hover:bg-emerald-50/40 hover:border-emerald-400 transition cursor-pointer overflow-hidden min-h-[180px] flex flex-col items-center justify-center p-5 text-center">
               <input type="file" id="photo-input" accept="image/*" class="hidden" />
               <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden" />
 
@@ -182,7 +168,7 @@
                   </svg>
                 </div>
                 <p class="text-sm font-bold text-slate-800">料理写真を撮影または選択</p>
-                <p class="text-xs text-slate-500 mt-0.5">AIが料理名とPFC・栄養素を自動推定</p>
+                <p class="text-xs text-slate-500 mt-0.5">バックグラウンド解析でそのまま自動登録</p>
                 <div class="flex flex-wrap items-center justify-center gap-2 mt-3.5">
                   <button type="button" id="trigger-camera-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition">カメラで撮影</button>
                   <button type="button" id="trigger-file-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold transition">画像を選択</button>
@@ -190,15 +176,13 @@
               </div>
 
               <div id="preview-wrapper" class="hidden w-full h-full relative">
-                <img id="food-preview" src="" alt="食事プレビュー" class="w-full max-h-60 object-cover rounded-xl shadow-xs" />
+                <img id="food-preview" src="" alt="食事プレビュー" class="w-full max-h-56 object-cover rounded-xl shadow-xs" />
                 <div id="scanning-overlay" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-[2px] rounded-xl flex flex-col items-center justify-center text-white px-3 text-center">
                   <div class="scanner-beam absolute left-3 right-3 h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399]"></div>
                   <div class="w-8 h-8 border-3 border-emerald-400 border-t-transparent rounded-full animate-spin mb-2"></div>
-                  <p class="text-xs font-bold tracking-wide" id="scanning-status-text">AIが食材と栄養素を解析中...</p>
+                  <p class="text-xs font-bold tracking-wide" id="scanning-status-text">AIが解析中...</p>
                 </div>
-                <button type="button" id="clear-image-btn" class="absolute top-2 right-2 bg-slate-900/70 hover:bg-slate-900 text-white rounded-full p-1.5 text-xs transition" title="画像をクリア">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
+                <button type="button" id="clear-image-btn" class="absolute top-2 right-2 bg-slate-900/70 hover:bg-slate-900 text-white rounded-full p-1.5 text-xs transition" title="画像をクリア">✕</button>
               </div>
             </div>
           </div>
@@ -230,7 +214,6 @@
 
               <div class="flex gap-2">
                 <button type="button" id="start-barcode-cam-btn" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/></svg>
                   カメラでバーコード読取
                 </button>
                 <button type="button" id="barcode-photo-btn" class="px-3 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold text-xs transition">画像から読取</button>
@@ -252,12 +235,9 @@
             <div class="rounded-2xl border-2 border-dashed border-teal-300 bg-teal-50/40 p-5 text-center space-y-3">
               <input type="file" id="label-camera-input" accept="image/*" capture="environment" class="hidden" />
               <input type="file" id="label-file-input" accept="image/*" class="hidden" />
-              <div class="w-11 h-11 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center mx-auto">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-              </div>
               <div>
                 <p class="text-sm font-bold text-slate-800">パッケージ裏面の「栄養成分表示」を撮影</p>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">熱量・たんぱく質・脂質・炭水化物・糖質・食物繊維・食塩相当量の表をAIが正確に読み取ります</p>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">熱量・たんぱく質・脂質・炭水化物・塩分を読み取り自動登録します</p>
               </div>
               <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
                 <button type="button" id="trigger-label-cam-btn" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs transition">成分表をカメラで撮影</button>
@@ -269,11 +249,10 @@
           <!-- パネルD：テキストで料理検索 -->
           <div id="text-input-panel" class="hidden space-y-3">
             <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-              <label for="food-text-query" class="block text-xs font-bold text-slate-700">料理名・食べた内容を自由に入力</label>
+              <label for="food-text-query" class="block text-xs font-bold text-slate-700">料理名・食べた内容を自由に入力（押したら別画面へ移動OK）</label>
               <textarea id="food-text-query" rows="2" placeholder="例：牛丼 並盛、サラダチキンと鮭おにぎり1個、やよい軒 ポークカットステーキ" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 resize-none"></textarea>
               <button type="button" id="analyze-text-btn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                <span id="analyze-text-btn-label">AIで栄養素を調べる</span>
+                <span id="analyze-text-btn-label">AIで調べて自動登録する</span>
               </button>
               <div class="flex flex-wrap gap-1.5 pt-0.5">
                 <button type="button" class="quick-text-chip text-[11px] px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-400 text-slate-600 transition" data-query="牛丼 並盛">牛丼 並盛</button>
@@ -305,10 +284,9 @@
             </div>
           </div>
 
-          <!-- エラー表示 -->
           <div id="analysis-error" class="hidden mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700"></div>
 
-          <!-- AI解析・バーコード検索結果カード -->
+          <!-- バーコード／サンプル手動調整結果カード -->
           <div id="analysis-result-card" class="hidden mt-4 pt-4 border-t border-slate-100 space-y-4">
             <div class="flex items-start justify-between gap-2">
               <div class="flex-1">
@@ -332,85 +310,82 @@
             </div>
 
             <div class="grid grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
-              <div>
-                <span class="text-[10px] font-semibold text-slate-500 block">カロリー</span>
-                <div class="flex items-baseline gap-0.5 mt-0.5">
-                  <input type="number" id="res-calories" class="w-full font-extrabold text-emerald-600 text-base bg-transparent focus:outline-none" />
-                  <span class="text-[10px] text-slate-500">kcal</span>
-                </div>
-              </div>
-              <div>
-                <span class="text-[10px] font-semibold text-blue-600 block">タンパク質</span>
-                <div class="flex items-baseline gap-0.5 mt-0.5">
-                  <input type="number" step="0.1" id="res-protein" class="w-full font-bold text-slate-800 text-sm bg-transparent focus:outline-none" />
-                  <span class="text-[10px] text-slate-500">g</span>
-                </div>
-              </div>
-              <div>
-                <span class="text-[10px] font-semibold text-amber-600 block">脂質</span>
-                <div class="flex items-baseline gap-0.5 mt-0.5">
-                  <input type="number" step="0.1" id="res-fat" class="w-full font-bold text-slate-800 text-sm bg-transparent focus:outline-none" />
-                  <span class="text-[10px] text-slate-500">g</span>
-                </div>
-              </div>
-              <div>
-                <span class="text-[10px] font-semibold text-purple-600 block">炭水化物</span>
-                <div class="flex items-baseline gap-0.5 mt-0.5">
-                  <input type="number" step="0.1" id="res-carbs" class="w-full font-bold text-slate-800 text-sm bg-transparent focus:outline-none" />
-                  <span class="text-[10px] text-slate-500">g</span>
-                </div>
-              </div>
+              <div><span class="text-[10px] font-semibold text-slate-500 block">カロリー</span><div class="flex items-baseline gap-0.5 mt-0.5"><input type="number" id="res-calories" class="w-full font-extrabold text-emerald-600 text-base bg-transparent focus:outline-none" /><span class="text-[10px] text-slate-500">kcal</span></div></div>
+              <div><span class="text-[10px] font-semibold text-blue-600 block">タンパク質</span><div class="flex items-baseline gap-0.5 mt-0.5"><input type="number" step="0.1" id="res-protein" class="w-full font-bold text-slate-800 text-sm bg-transparent focus:outline-none" /><span class="text-[10px] text-slate-500">g</span></div></div>
+              <div><span class="text-[10px] font-semibold text-amber-600 block">脂質</span><div class="flex items-baseline gap-0.5 mt-0.5"><input type="number" step="0.1" id="res-fat" class="w-full font-bold text-slate-800 text-sm bg-transparent focus:outline-none" /><span class="text-[10px] text-slate-500">g</span></div></div>
+              <div><span class="text-[10px] font-semibold text-purple-600 block">炭水化物</span><div class="flex items-baseline gap-0.5 mt-0.5"><input type="number" step="0.1" id="res-carbs" class="w-full font-bold text-slate-800 text-sm bg-transparent focus:outline-none" /><span class="text-[10px] text-slate-500">g</span></div></div>
             </div>
 
             <div class="grid grid-cols-3 gap-2 text-xs">
-              <div class="bg-slate-50 px-2.5 py-2 rounded-lg border border-slate-200/60 flex items-center justify-between">
-                <span class="text-slate-500">糖質</span>
-                <div class="flex items-center gap-0.5 font-semibold">
-                  <input type="number" step="0.1" id="res-sugar" class="w-11 text-right bg-transparent focus:outline-none" />
-                  <span class="text-slate-400">g</span>
-                </div>
-              </div>
-              <div class="bg-slate-50 px-2.5 py-2 rounded-lg border border-slate-200/60 flex items-center justify-between">
-                <span class="text-slate-500">食物繊維</span>
-                <div class="flex items-center gap-0.5 font-semibold">
-                  <input type="number" step="0.1" id="res-fiber" class="w-11 text-right bg-transparent focus:outline-none" />
-                  <span class="text-slate-400">g</span>
-                </div>
-              </div>
-              <div class="bg-slate-50 px-2.5 py-2 rounded-lg border border-slate-200/60 flex items-center justify-between">
-                <span class="text-slate-500">塩分</span>
-                <div class="flex items-center gap-0.5 font-semibold">
-                  <input type="number" step="0.1" id="res-salt" class="w-11 text-right bg-transparent focus:outline-none" />
-                  <span class="text-slate-400">g</span>
-                </div>
-              </div>
+              <div class="bg-slate-50 px-2.5 py-2 rounded-lg border border-slate-200/60 flex items-center justify-between"><span class="text-slate-500">糖質</span><div class="flex items-center gap-0.5 font-semibold"><input type="number" step="0.1" id="res-sugar" class="w-11 text-right bg-transparent focus:outline-none" /><span class="text-slate-400">g</span></div></div>
+              <div class="bg-slate-50 px-2.5 py-2 rounded-lg border border-slate-200/60 flex items-center justify-between"><span class="text-slate-500">食物繊維</span><div class="flex items-center gap-0.5 font-semibold"><input type="number" step="0.1" id="res-fiber" class="w-11 text-right bg-transparent focus:outline-none" /><span class="text-slate-400">g</span></div></div>
+              <div class="bg-slate-50 px-2.5 py-2 rounded-lg border border-slate-200/60 flex items-center justify-between"><span class="text-slate-500">塩分</span><div class="flex items-center gap-0.5 font-semibold"><input type="number" step="0.1" id="res-salt" class="w-11 text-right bg-transparent focus:outline-none" /><span class="text-slate-400">g</span></div></div>
             </div>
 
-            <div>
-              <span class="text-[11px] font-semibold text-slate-400 block mb-1">内訳・補足情報</span>
-              <div id="res-items-tags" class="flex flex-wrap gap-1.5"></div>
-            </div>
-
-            <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200/70 text-xs text-emerald-900 leading-relaxed flex gap-2">
-              <span class="shrink-0 font-bold text-emerald-700">AI:</span>
-              <p id="res-advice"></p>
-            </div>
+            <div><span class="text-[11px] font-semibold text-slate-400 block mb-1">内訳・補足情報</span><div id="res-items-tags" class="flex flex-wrap gap-1.5"></div></div>
+            <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200/70 text-xs text-emerald-900 leading-relaxed flex gap-2"><span class="shrink-0 font-bold text-emerald-700">AI:</span><p id="res-advice"></p></div>
 
             <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
               <input type="checkbox" id="also-save-favorite-chk" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
-              <span>同時に「マイ定番」にも保存する（次回からワンタップ記録）</span>
+              <span>同時に「マイ定番」にも保存する</span>
             </label>
 
-            <button type="button" id="save-meal-btn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <button type="button" id="save-meal-btn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition">
               この食事を記録する
             </button>
           </div>
         </div>
       </div>
+
+      <!-- 新規：AI献立・メニュー相談カード（残りカロリー・タンパク質連動） -->
+      <div class="bg-white rounded-2xl border border-indigo-200/90 shadow-xs overflow-hidden">
+        <div class="p-4 border-b border-indigo-100 bg-gradient-to-r from-indigo-50/80 to-emerald-50/60 flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-slate-900 text-base flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+              AI献立・メニュー相談
+            </h2>
+            <p class="text-[11px] text-slate-600 mt-0.5" id="advisor-remaining-badge">残り枠を自動計算して提案します</p>
+          </div>
+          <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">AI Coach</span>
+        </div>
+
+        <div class="p-4 space-y-3">
+          <!-- ワンタップ相談チップ -->
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" class="advisor-chip text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200/80 transition" data-prompt="残りのカロリーとタンパク質・脂質上限に収まる、コンビニで買えるおすすめの組み合わせを2パターン教えてください。">
+              コンビニで買えるおすすめ
+            </button>
+            <button type="button" class="advisor-chip text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 transition" data-prompt="残りのカロリーとPFCバランスに合う、外食（定食屋・ファミレス・丼もの）で選ぶべきおすすめメニューを教えてください。">
+              外食・定食で選ぶなら？
+            </button>
+            <button type="button" class="advisor-chip text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 transition" data-prompt="脂質をこれ以上増やさずに、残りのタンパク質目標を達成できる軽食・間食の組み合わせを提案してください。">
+              低脂質でタンパク質補給
+            </button>
+            <button type="button" class="advisor-chip text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition" data-prompt="今日ここまで食べた食事内容の栄養バランスを評価し、次の食事で意識すべきポイントを教えてください。">
+              今日の食事を評価
+            </button>
+          </div>
+
+          <!-- 自由質問入力 -->
+          <div class="flex gap-1.5">
+            <input type="text" id="advisor-query-input" placeholder="例：セブンイレブンで高タンパク・低脂質の組み合わせは？" class="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs focus:bg-white focus:outline-none focus:border-indigo-500" />
+            <button type="button" id="ask-advisor-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 transition">
+              相談する
+            </button>
+          </div>
+
+          <!-- AI回答エリア -->
+          <div id="advisor-response-box" class="hidden space-y-3 pt-1">
+            <div id="advisor-answer-text" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 text-xs text-slate-800 leading-relaxed whitespace-pre-line"></div>
+            <!-- AIが提案した具体的な食事プラン（ワンタップ登録ボタン付き） -->
+            <div id="advisor-suggestions-list" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <!-- 右カラム -->
+    <!-- 右カラム (7 cols) -->
     <section class="lg:col-span-7 flex flex-col gap-5">
       <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -429,10 +404,7 @@
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <button type="button" id="quick-sync-health-btn" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-            体重同期
-          </button>
+          <button type="button" id="quick-sync-health-btn" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition flex items-center gap-1.5">体重同期</button>
           <button type="button" id="banner-edit-profile-btn" class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">身体設定</button>
         </div>
       </div>
@@ -471,56 +443,26 @@
                 <span class="text-blue-700">タンパク質 (P) <span class="text-[10px] font-normal text-slate-400" id="protein-rule-hint"></span></span>
                 <span class="text-slate-700"><span id="p-current">0</span> / <span id="p-goal">150</span> g (<span id="p-pct">0</span>%)</span>
               </div>
-              <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div id="p-bar" class="bar-fill h-full bg-blue-500 rounded-full" style="width: 0%"></div>
-              </div>
+              <div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div id="p-bar" class="bar-fill h-full bg-blue-500 rounded-full" style="width: 0%"></div></div>
             </div>
             <div>
               <div class="flex justify-between text-xs font-semibold mb-1">
                 <span class="text-amber-600">脂質 (F) <span class="text-[10px] font-normal text-slate-400">総カロリー20%上限</span></span>
                 <span class="text-slate-700"><span id="f-current">0</span> / <span id="f-goal">56</span> g (<span id="f-pct">0</span>%)</span>
               </div>
-              <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div id="f-bar" class="bar-fill h-full bg-amber-500 rounded-full" style="width: 0%"></div>
-              </div>
+              <div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div id="f-bar" class="bar-fill h-full bg-amber-500 rounded-full" style="width: 0%"></div></div>
             </div>
             <div>
               <div class="flex justify-between text-xs font-semibold mb-1">
                 <span class="text-purple-700">炭水化物 (C)</span>
                 <span class="text-slate-700"><span id="c-current">0</span> / <span id="c-goal">350</span> g (<span id="c-pct">0</span>%)</span>
               </div>
-              <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div id="c-bar" class="bar-fill h-full bg-purple-500 rounded-full" style="width: 0%"></div>
-              </div>
+              <div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div id="c-bar" class="bar-fill h-full bg-purple-500 rounded-full" style="width: 0%"></div></div>
             </div>
             <div class="pt-2 border-t border-slate-100 grid grid-cols-3 gap-2.5">
-              <div>
-                <div class="flex justify-between text-[11px] font-semibold mb-1">
-                  <span class="text-slate-600">糖質</span>
-                  <span class="text-slate-700"><span id="sugar-current">0</span>/<span id="sugar-goal">300</span>g</span>
-                </div>
-                <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div id="sugar-bar" class="bar-fill h-full bg-indigo-400 rounded-full" style="width: 0%"></div>
-                </div>
-              </div>
-              <div>
-                <div class="flex justify-between text-[11px] font-semibold mb-1">
-                  <span class="text-slate-600">食物繊維</span>
-                  <span class="text-slate-700"><span id="fiber-current">0</span>/<span id="fiber-goal">21</span>g</span>
-                </div>
-                <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div id="fiber-bar" class="bar-fill h-full bg-emerald-500 rounded-full" style="width: 0%"></div>
-                </div>
-              </div>
-              <div>
-                <div class="flex justify-between text-[11px] font-semibold mb-1">
-                  <span class="text-slate-600">食塩相当量</span>
-                  <span class="text-slate-700"><span id="salt-current">0</span>/<span id="salt-goal">7.5</span>g</span>
-                </div>
-                <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div id="salt-bar" class="bar-fill h-full bg-rose-400 rounded-full" style="width: 0%"></div>
-                </div>
-              </div>
+              <div><div class="flex justify-between text-[11px] font-semibold mb-1"><span class="text-slate-600">糖質</span><span class="text-slate-700"><span id="sugar-current">0</span>/<span id="sugar-goal">300</span>g</span></div><div class="h-1.5 bg-slate-100 rounded-full overflow-hidden"><div id="sugar-bar" class="bar-fill h-full bg-indigo-400 rounded-full" style="width: 0%"></div></div></div>
+              <div><div class="flex justify-between text-[11px] font-semibold mb-1"><span class="text-slate-600">食物繊維</span><span class="text-slate-700"><span id="fiber-current">0</span>/<span id="fiber-goal">21</span>g</span></div><div class="h-1.5 bg-slate-100 rounded-full overflow-hidden"><div id="fiber-bar" class="bar-fill h-full bg-emerald-500 rounded-full" style="width: 0%"></div></div></div>
+              <div><div class="flex justify-between text-[11px] font-semibold mb-1"><span class="text-slate-600">食塩相当量</span><span class="text-slate-700"><span id="salt-current">0</span>/<span id="salt-goal">7.5</span>g</span></div><div class="h-1.5 bg-slate-100 rounded-full overflow-hidden"><div id="salt-bar" class="bar-fill h-full bg-rose-400 rounded-full" style="width: 0%"></div></div></div>
             </div>
           </div>
         </div>
@@ -551,215 +493,102 @@
           <button type="button" id="range-7d-btn" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white shadow-2xs transition">過去7日間</button>
           <button type="button" id="range-30d-btn" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">過去30日間</button>
         </div>
-        <button type="button" id="trends-sync-weight-btn" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-          体重同期
-        </button>
+        <button type="button" id="trends-sync-weight-btn" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">体重同期</button>
       </div>
     </div>
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4">
-        <span class="text-[11px] font-semibold text-slate-400 block">1日平均摂取カロリー（記録日）</span>
-        <div class="flex items-baseline gap-1 mt-1">
-          <span class="text-2xl font-extrabold text-slate-900" id="kpi-avg-cal">0</span>
-          <span class="text-xs text-slate-500 font-medium">kcal</span>
-        </div>
-        <p class="text-[11px] mt-1 font-medium" id="kpi-avg-cal-sub">目標: -- kcal</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4">
-        <span class="text-[11px] font-semibold text-slate-400 block">1日平均タンパク質（P）</span>
-        <div class="flex items-baseline gap-1 mt-1">
-          <span class="text-2xl font-extrabold text-blue-600" id="kpi-avg-protein">0</span>
-          <span class="text-xs text-slate-500 font-medium">g / 日</span>
-        </div>
-        <p class="text-[11px] text-slate-500 mt-1" id="kpi-avg-protein-sub">目標: -- g</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4">
-        <span class="text-[11px] font-semibold text-slate-400 block">期間内の体重変化</span>
-        <div class="flex items-baseline gap-1 mt-1">
-          <span class="text-2xl font-extrabold text-emerald-600" id="kpi-weight-delta">--</span>
-          <span class="text-xs text-slate-500 font-medium">kg</span>
-        </div>
-        <p class="text-[11px] text-slate-500 mt-1" id="kpi-weight-range">現在: -- kg</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4">
-        <span class="text-[11px] font-semibold text-slate-400 block">食事記録日数 / 目標達成日</span>
-        <div class="flex items-baseline gap-1 mt-1">
-          <span class="text-2xl font-extrabold text-slate-900" id="kpi-logged-days">0</span>
-          <span class="text-xs text-slate-500 font-medium" id="kpi-total-days">/ 7日</span>
-        </div>
-        <p class="text-[11px] text-emerald-700 font-semibold mt-1" id="kpi-on-target-days">目標カロリー内: 0日</p>
-      </div>
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4"><span class="text-[11px] font-semibold text-slate-400 block">1日平均摂取カロリー</span><div class="flex items-baseline gap-1 mt-1"><span class="text-2xl font-extrabold text-slate-900" id="kpi-avg-cal">0</span><span class="text-xs text-slate-500">kcal</span></div><p class="text-[11px] mt-1 font-medium" id="kpi-avg-cal-sub">目標: -- kcal</p></div>
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4"><span class="text-[11px] font-semibold text-slate-400 block">1日平均タンパク質</span><div class="flex items-baseline gap-1 mt-1"><span class="text-2xl font-extrabold text-blue-600" id="kpi-avg-protein">0</span><span class="text-xs text-slate-500">g / 日</span></div><p class="text-[11px] text-slate-500 mt-1" id="kpi-avg-protein-sub">目標: -- g</p></div>
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4"><span class="text-[11px] font-semibold text-slate-400 block">期間内の体重変化</span><div class="flex items-baseline gap-1 mt-1"><span class="text-2xl font-extrabold text-emerald-600" id="kpi-weight-delta">--</span><span class="text-xs text-slate-500">kg</span></div><p class="text-[11px] text-slate-500 mt-1" id="kpi-weight-range">現在: -- kg</p></div>
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4"><span class="text-[11px] font-semibold text-slate-400 block">記録日数 / 目標達成</span><div class="flex items-baseline gap-1 mt-1"><span class="text-2xl font-extrabold text-slate-900" id="kpi-logged-days">0</span><span class="text-xs text-slate-500" id="kpi-total-days">/ 7日</span></div><p class="text-[11px] text-emerald-700 font-semibold mt-1" id="kpi-on-target-days">目標内: 0日</p></div>
     </div>
 
     <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div>
-          <h3 class="font-bold text-slate-900 text-base">摂取カロリー推移</h3>
-          <p class="text-xs text-slate-500">破線は1日の目標摂取カロリー（<span id="chart-goal-cal-label">2,500</span> kcal）です。</p>
-        </div>
-        <div class="flex items-center gap-3 text-[11px] font-semibold">
-          <span class="inline-flex items-center gap-1 text-emerald-700"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span>目標内</span>
-          <span class="inline-flex items-center gap-1 text-rose-600"><span class="w-2.5 h-2.5 rounded-xs bg-rose-500"></span>目標超過</span>
-        </div>
+        <div><h3 class="font-bold text-slate-900 text-base">摂取カロリー推移</h3><p class="text-xs text-slate-500">破線は目標カロリー（<span id="chart-goal-cal-label">2,500</span> kcal）です。</p></div>
+        <div class="flex items-center gap-3 text-[11px] font-semibold"><span class="inline-flex items-center gap-1 text-emerald-700"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500"></span>目標内</span><span class="inline-flex items-center gap-1 text-rose-600"><span class="w-2.5 h-2.5 rounded-xs bg-rose-500"></span>目標超過</span></div>
       </div>
       <div id="chart-day-inspector" class="mb-3 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span class="font-bold text-slate-800" id="inspector-date">日付を選択またはホバー</span>
-        <div class="flex flex-wrap items-center gap-3 text-slate-600" id="inspector-values">
-          <span>棒グラフや折れ線グラフの点に触れるとその日の詳細が表示されます</span>
-        </div>
+        <span class="font-bold text-slate-800" id="inspector-date">日付を選択</span>
+        <div class="flex flex-wrap items-center gap-3 text-slate-600" id="inspector-values"><span>グラフに触れると詳細が表示されます</span></div>
       </div>
-      <div class="w-full overflow-x-auto">
-        <svg id="calorie-trend-svg" class="w-full h-56 select-none" viewBox="0 0 760 220" preserveAspectRatio="none"></svg>
-      </div>
+      <div class="w-full overflow-x-auto"><svg id="calorie-trend-svg" class="w-full h-56 select-none" viewBox="0 0 760 220" preserveAspectRatio="none"></svg></div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 flex flex-col justify-between">
         <div class="flex items-center justify-between mb-3">
-          <div>
-            <h3 class="font-bold text-slate-900 text-base">体重推移グラフ</h3>
-            <p class="text-xs text-slate-500">Google Health連携および手動更新された体重の履歴</p>
-          </div>
+          <div><h3 class="font-bold text-slate-900 text-base">体重推移グラフ</h3><p class="text-xs text-slate-500">Google Health連携および手動更新された体重履歴</p></div>
           <button type="button" id="trends-open-profile-btn" class="text-xs font-bold text-emerald-700 hover:underline">+ 体重を記録・同期</button>
         </div>
-        <div class="w-full">
-          <svg id="weight-trend-svg" class="w-full h-52 select-none" viewBox="0 0 520 200" preserveAspectRatio="none"></svg>
-        </div>
+        <div class="w-full"><svg id="weight-trend-svg" class="w-full h-52 select-none" viewBox="0 0 520 200" preserveAspectRatio="none"></svg></div>
       </div>
 
       <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 flex flex-col justify-between">
         <div>
           <h3 class="font-bold text-slate-900 text-base">期間平均 PFCバランス</h3>
-          <p class="text-xs text-slate-500 mb-4">記録された食事のエネルギー比率と目標比較</p>
+          <p class="text-xs text-slate-500 mb-4">記録された食事のエネルギー比率</p>
           <div class="space-y-4">
             <div>
-              <div class="flex justify-between text-[11px] font-bold mb-1.5">
-                <span class="text-blue-600">P: <span id="pfc-ratio-p">0</span>%</span>
-                <span class="text-amber-600">F: <span id="pfc-ratio-f">0</span>%</span>
-                <span class="text-purple-600">C: <span id="pfc-ratio-c">0</span>%</span>
-              </div>
-              <div class="h-4 w-full rounded-full bg-slate-100 overflow-hidden flex">
-                <div id="pfc-stack-p" class="bg-blue-500 h-full transition-all duration-500" style="width: 33%"></div>
-                <div id="pfc-stack-f" class="bg-amber-500 h-full transition-all duration-500" style="width: 20%"></div>
-                <div id="pfc-stack-c" class="bg-purple-500 h-full transition-all duration-500" style="width: 47%"></div>
-              </div>
+              <div class="flex justify-between text-[11px] font-bold mb-1.5"><span class="text-blue-600">P: <span id="pfc-ratio-p">0</span>%</span><span class="text-amber-600">F: <span id="pfc-ratio-f">0</span>%</span><span class="text-purple-600">C: <span id="pfc-ratio-c">0</span>%</span></div>
+              <div class="h-4 w-full rounded-full bg-slate-100 overflow-hidden flex"><div id="pfc-stack-p" class="bg-blue-500 h-full" style="width: 33%"></div><div id="pfc-stack-f" class="bg-amber-500 h-full" style="width: 20%"></div><div id="pfc-stack-c" class="bg-purple-500 h-full" style="width: 47%"></div></div>
             </div>
-            <div class="space-y-2.5 pt-2 border-t border-slate-100 text-xs">
-              <div class="flex items-center justify-between"><span class="text-slate-600 font-medium">タンパク質平均 / 目標</span><span class="font-bold text-slate-900"><span id="pfc-avg-p">0</span>g / <span id="pfc-target-p">150</span>g</span></div>
-              <div class="flex items-center justify-between"><span class="text-slate-600 font-medium">脂質平均 / 上限(20%)</span><span class="font-bold text-slate-900"><span id="pfc-avg-f">0</span>g / <span id="pfc-target-f">56</span>g</span></div>
-              <div class="flex items-center justify-between"><span class="text-slate-600 font-medium">炭水化物平均 / 目標</span><span class="font-bold text-slate-900"><span id="pfc-avg-c">0</span>g / <span id="pfc-target-c">350</span>g</span></div>
-              <div class="flex items-center justify-between"><span class="text-slate-600 font-medium">食物繊維平均 / 目標</span><span class="font-bold text-slate-900"><span id="pfc-avg-fiber">0</span>g / <span id="pfc-target-fiber">21</span>g</span></div>
-              <div class="flex items-center justify-between"><span class="text-slate-600 font-medium">食塩相当量平均 / 上限</span><span class="font-bold text-slate-900"><span id="pfc-avg-salt">0</span>g / <span id="pfc-target-salt">7.5</span>g</span></div>
+            <div class="space-y-2 pt-2 border-t border-slate-100 text-xs">
+              <div class="flex justify-between"><span class="text-slate-600">タンパク質平均 / 目標</span><span class="font-bold"><span id="pfc-avg-p">0</span>g / <span id="pfc-target-p">150</span>g</span></div>
+              <div class="flex justify-between"><span class="text-slate-600">脂質平均 / 上限(20%)</span><span class="font-bold"><span id="pfc-avg-f">0</span>g / <span id="pfc-target-f">56</span>g</span></div>
+              <div class="flex justify-between"><span class="text-slate-600">炭水化物平均 / 目標</span><span class="font-bold"><span id="pfc-avg-c">0</span>g / <span id="pfc-target-c">350</span>g</span></div>
+              <div class="flex justify-between"><span class="text-slate-600">食物繊維平均 / 目標</span><span class="font-bold"><span id="pfc-avg-fiber">0</span>g / <span id="pfc-target-fiber">21</span>g</span></div>
+              <div class="flex justify-between"><span class="text-slate-600">食塩相当量平均 / 上限</span><span class="font-bold"><span id="pfc-avg-salt">0</span>g / <span id="pfc-target-salt">7.5</span>g</span></div>
             </div>
           </div>
         </div>
-        <div class="mt-4 p-3 rounded-xl bg-emerald-50/80 border border-emerald-200/70 text-[11px] text-emerald-900 leading-relaxed" id="trends-ai-comment">
-          食事を記録すると、期間内の栄養傾向とアドバイスがここに表示されます。
-        </div>
+        <div class="mt-4 p-3 rounded-xl bg-emerald-50/80 border border-emerald-200/70 text-[11px] text-emerald-900" id="trends-ai-comment"></div>
       </div>
     </div>
   </section>
 
-  <!-- モーダル1：身体情報・TDEE算出・Google Health連携 -->
+  <!-- モーダル1：身体プロフィール・TDEE算出 -->
   <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-100 my-8">
       <div class="flex items-center justify-between mb-4">
-        <div>
-          <h3 class="font-bold text-slate-900 text-lg">身体プロフィール・TDEE算出</h3>
-          <p class="text-xs text-slate-500">基礎代謝・消費カロリー計算 ＆ Google Health体重連携</p>
-        </div>
+        <div><h3 class="font-bold text-slate-900 text-lg">身体プロフィール・TDEE算出</h3><p class="text-xs text-slate-500">基礎代謝・消費カロリー計算 ＆ Google Health体重連携</p></div>
         <button type="button" id="close-profile-btn" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
       </div>
       <div class="space-y-4">
         <div class="p-3.5 rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200/80">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-white shadow-2xs flex items-center justify-center text-emerald-600 font-extrabold text-xs">G</span>
-              <span class="font-bold text-slate-800 text-xs">Google Health / Fit 体重データ連携</span>
-            </div>
+            <span class="font-bold text-slate-800 text-xs">Google Health / Fit 体重データ連携</span>
             <span id="modal-health-status" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">待機中</span>
           </div>
-          <p class="text-[11px] text-slate-600 leading-relaxed mb-2.5">
-            Google Fit API（<code class="bg-white/80 px-1 rounded">com.google.weight</code>）から過去30日分の体重履歴を取得し、推移グラフとTDEE・目標タンパク質（体重×1.5g）に自動反映します。
-          </p>
           <div class="flex flex-wrap gap-2">
-            <button type="button" id="connect-google-health-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition">Googleアカウントで体重同期</button>
+            <button type="button" id="connect-google-health-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Googleアカウントで体重同期</button>
             <button type="button" id="demo-health-sync-btn" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold transition">デモデータで同期テスト</button>
           </div>
           <div id="weight-history-box" class="hidden mt-3 pt-2.5 border-t border-emerald-200/60">
-            <div class="flex justify-between items-center text-[11px] text-slate-600 mb-1.5">
-              <span class="font-semibold">最近の体重推移</span>
-              <span id="weight-diff-badge" class="font-bold text-emerald-700"></span>
-            </div>
+            <div class="flex justify-between items-center text-[11px] text-slate-600 mb-1.5"><span class="font-semibold">最近の体重推移</span><span id="weight-diff-badge" class="font-bold text-emerald-700"></span></div>
             <div id="weight-sparkline" class="flex items-end gap-1.5 h-12 pt-2"></div>
           </div>
         </div>
-
         <form id="profile-form" class="space-y-3 text-sm">
           <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">性別</label>
-              <select id="prof-gender" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold bg-white">
-                <option value="male">男性</option>
-                <option value="female">女性</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">年齢 (歳)</label>
-              <input type="number" id="prof-age" min="10" max="120" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">性別</label><select id="prof-gender" class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold bg-white"><option value="male">男性</option><option value="female">女性</option></select></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">年齢 (歳)</label><input type="number" id="prof-age" min="10" max="120" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold" /></div>
           </div>
           <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">身長 (cm)</label>
-              <input type="number" step="0.1" id="prof-height" min="100" max="250" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">現在の体重 (kg)</label>
-              <input type="number" step="0.1" id="prof-weight" min="25" max="300" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold text-emerald-700" />
-            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">身長 (cm)</label><input type="number" step="0.1" id="prof-height" min="100" max="250" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">現在の体重 (kg)</label><input type="number" step="0.1" id="prof-weight" min="25" max="300" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold text-emerald-700" /></div>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">身体活動レベル</label>
-            <select id="prof-activity" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold bg-white">
-              <option value="1.2">1.2 - ほぼ運動しない（デスクワーク中心）</option>
-              <option value="1.375">1.375 - 軽い運動（週1〜2回の運動・散歩）</option>
-              <option value="1.55">1.55 - 中程度の運動（週3〜5回の筋トレ・有酸素）</option>
-              <option value="1.725">1.725 - 高い活動量（週5〜6回のしっかりした運動）</option>
-              <option value="1.9">1.9 - 非常に高い活動量（毎日の激しいトレーニング・肉体労働）</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">ダイエット・ボディメイク目標</label>
-            <select id="prof-goal-mode" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold bg-white">
-              <option value="-500">減量ペース（TDEE − 500 kcal / 月約2kg減）</option>
-              <option value="-300">ゆるやか減量（TDEE − 300 kcal / 月約1.2kg減）</option>
-              <option value="0">現状維持（TDEE ± 0 kcal）</option>
-              <option value="300">増量・筋肥大（TDEE ＋ 300 kcal）</option>
-            </select>
-          </div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">身体活動レベル</label><select id="prof-activity" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold bg-white"><option value="1.2">1.2 - ほぼ運動しない</option><option value="1.375">1.375 - 軽い運動（週1〜2回）</option><option value="1.55">1.55 - 中程度の運動（週3〜5回）</option><option value="1.725">1.725 - 高い活動量（週5〜6回）</option><option value="1.9">1.9 - 非常に高い活動量</option></select></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">ダイエット目標</label><select id="prof-goal-mode" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold bg-white"><option value="-500">減量ペース（TDEE − 500 kcal）</option><option value="-300">ゆるやか減量（TDEE − 300 kcal）</option><option value="0">現状維持（TDEE ± 0 kcal）</option><option value="300">増量・筋肥大（TDEE ＋ 300 kcal）</option></select></div>
           <div class="p-3.5 rounded-xl bg-slate-900 text-white space-y-2">
-            <div class="flex justify-between items-center text-xs text-slate-300">
-              <span>基礎代謝量 (BMR / ミフリン・セントジョール式)</span>
-              <span class="font-bold text-white"><span id="calc-bmr-preview">0</span> kcal</span>
-            </div>
-            <div class="flex justify-between items-center text-xs text-slate-300">
-              <span>1日の総消費カロリー (TDEE)</span>
-              <span class="font-extrabold text-emerald-400 text-base"><span id="calc-tdee-preview">0</span> kcal</span>
-            </div>
-            <div class="pt-2 border-t border-slate-700/80 flex justify-between items-center">
-              <div>
-                <span class="text-xs font-bold text-amber-300 block">推奨1日摂取カロリー目標</span>
-                <span class="text-[10px] text-slate-400" id="calc-macro-preview">P: --g (体重×1.5g) / F: --g (20%) / C: --g</span>
-              </div>
-              <span class="font-extrabold text-white text-lg"><span id="calc-target-cal-preview">0</span> kcal</span>
-            </div>
+            <div class="flex justify-between text-xs text-slate-300"><span>基礎代謝量 (BMR)</span><span class="font-bold text-white"><span id="calc-bmr-preview">0</span> kcal</span></div>
+            <div class="flex justify-between text-xs text-slate-300"><span>1日の総消費カロリー (TDEE)</span><span class="font-extrabold text-emerald-400 text-base"><span id="calc-tdee-preview">0</span> kcal</span></div>
+            <div class="pt-2 border-t border-slate-700/80 flex justify-between items-center"><div><span class="text-xs font-bold text-amber-300 block">推奨摂取カロリー目標</span><span class="text-[10px] text-slate-400" id="calc-macro-preview"></span></div><span class="font-extrabold text-white text-lg"><span id="calc-target-cal-preview">0</span> kcal</span></div>
           </div>
           <div class="flex gap-2 pt-2">
-            <button type="button" id="apply-tdee-goals-btn" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition">保存して目標栄養素に自動反映</button>
-            <button type="submit" class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition">プロフィールのみ保存</button>
+            <button type="button" id="apply-tdee-goals-btn" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">保存して目標栄養素に反映</button>
+            <button type="submit" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs transition">プロフィールのみ保存</button>
           </div>
         </form>
       </div>
@@ -770,95 +599,67 @@
   <div id="goals-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
       <div class="flex items-center justify-between mb-3">
-        <div>
-          <h3 class="font-bold text-slate-900 text-lg">1日の目標栄養素設定</h3>
-          <p class="text-xs text-slate-500">毎日の目標摂取カロリーと各栄養素の基準値</p>
-        </div>
+        <div><h3 class="font-bold text-slate-900 text-lg">1日の目標栄養素設定</h3></div>
         <button type="button" id="close-goals-btn" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
       </div>
       <div class="mb-4 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-between gap-2">
-        <span class="text-[11px] text-emerald-900 font-medium">P=体重×1.5g / F=総カロリー20% で再計算</span>
-        <button type="button" id="recalc-from-tdee-btn" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">自動計算を反映</button>
+        <span class="text-[11px] text-emerald-900 font-medium">P=体重×1.5g / F=総カロリー20%</span>
+        <button type="button" id="recalc-from-tdee-btn" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">自動計算を反映</button>
       </div>
       <form id="goals-form" class="space-y-3 text-sm">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">目標摂取カロリー (kcal)</label>
-          <input type="number" id="goal-cal-input" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-900" />
-        </div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">目標摂取カロリー (kcal)</label><input type="number" id="goal-cal-input" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-bold" /></div>
         <div class="grid grid-cols-3 gap-2.5">
           <div><label class="block text-xs font-semibold text-blue-600 mb-1">タンパク質 (g)</label><input type="number" id="goal-p-input" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold" /></div>
           <div><label class="block text-xs font-semibold text-amber-600 mb-1">脂質 (g)</label><input type="number" id="goal-f-input" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold" /></div>
           <div><label class="block text-xs font-semibold text-purple-600 mb-1">炭水化物 (g)</label><input type="number" id="goal-c-input" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold" /></div>
         </div>
-        <div class="grid grid-cols-3 gap-2.5 pt-1">
+        <div class="grid grid-cols-3 gap-2.5">
           <div><label class="block text-xs font-semibold text-indigo-600 mb-1">糖質上限 (g)</label><input type="number" id="goal-sugar-input" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold" /></div>
-          <div><label class="block text-xs font-semibold text-emerald-600 mb-1">食物繊維目標 (g)</label><input type="number" step="0.1" id="goal-fiber-input" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold" /></div>
-          <div><label class="block text-xs font-semibold text-rose-600 mb-1">食塩相当量上限 (g)</label><input type="number" step="0.1" id="goal-salt-input" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold" /></div>
+          <div><label class="block text-xs font-semibold text-emerald-600 mb-1">食物繊維 (g)</label><input type="number" step="0.1" id="goal-fiber-input" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold" /></div>
+          <div><label class="block text-xs font-semibold text-rose-600 mb-1">食塩上限 (g)</label><input type="number" step="0.1" id="goal-salt-input" required class="w-full border border-slate-200 rounded-xl px-3 py-2 font-semibold" /></div>
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition mt-2">1日の目標栄養素を保存</button>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition mt-2">保存</button>
       </form>
     </div>
   </div>
 
-  <!-- モーダル3：APIキー・Google Cloud OAuth・Google Drive クラウド同期・PWA設定 -->
+  <!-- モーダル3：APIキー・OAuth・Drive同期設定 -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-100 my-8">
       <div class="flex items-center justify-between mb-4">
-        <div>
-          <h3 class="font-bold text-slate-900 text-lg">APIキー・OAuth・Google Drive同期</h3>
-          <p class="text-xs text-slate-500">認証キーは端末内にのみ保存され、食事記録はGoogle Driveへ同期できます</p>
-        </div>
+        <div><h3 class="font-bold text-slate-900 text-lg">APIキー・OAuth・Google Drive同期</h3></div>
         <button type="button" id="close-settings-btn" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
       </div>
       <form id="settings-form" class="space-y-4 text-sm">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">1. Gemini API キー（写真・成分表ラベル・テキストAI解析用）</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">1. Gemini API キー</label>
           <input type="password" id="gemini-api-key-input" autocomplete="off" placeholder="AIzaSy..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">2. Google Cloud OAuth クライアント ID（Driveクラウド保存・Health体重同期共用）</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">2. Google Cloud OAuth クライアント ID</label>
           <input type="text" id="google-client-id-input" autocomplete="off" placeholder="123456789-xxxx.apps.googleusercontent.com" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono" />
           <div class="mt-1.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
-            <p class="font-semibold text-slate-800">Google Cloud Console 設定メモ：</p>
-            <p>・<b>Fitness API</b> と <b>Google Drive API</b> の両方を有効化</p>
-            <p>・承認済みの JavaScript 生成元に以下を登録：</p>
+            <p>・<b>Fitness API</b> と <b>Google Drive API</b> を有効化 / JS生成元：</p>
             <code id="current-origin-display" class="block bg-white px-2 py-1 rounded border border-slate-200 text-emerald-700 font-mono select-all"></code>
           </div>
         </div>
-
-        <!-- Google Drive クラウド同期コントロール -->
         <div class="p-3.5 rounded-xl bg-sky-50/80 border border-sky-200 text-xs space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-sky-950">Google Drive クラウドデータ同期（appDataFolder）</span>
-            <span id="modal-drive-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-sky-800 border border-sky-200">未同期</span>
-          </div>
-          <p class="text-[11px] text-slate-600 leading-relaxed">
-            Google Driveの専用アプリ領域に全食事記録・体重推移・マイ定番・目標設定を保存します。他端末から開いた際も復元できます。
-          </p>
+          <div class="flex items-center justify-between"><span class="font-bold text-sky-950">Google Drive クラウド同期</span><span id="modal-drive-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-sky-800 border border-sky-200">未同期</span></div>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="modal-drive-push-btn" class="py-2 px-3 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs transition">
-              クラウドへ保存（アップロード）
-            </button>
-            <button type="button" id="modal-drive-pull-btn" class="py-2 px-3 rounded-lg bg-white hover:bg-sky-50 text-sky-800 border border-sky-300 font-bold text-xs transition">
-              クラウドから復元（ダウンロード）
-            </button>
+            <button type="button" id="modal-drive-push-btn" class="py-2 px-3 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs">クラウドへ保存</button>
+            <button type="button" id="modal-drive-pull-btn" class="py-2 px-3 rounded-lg bg-white hover:bg-sky-50 text-sky-800 border border-sky-300 font-bold text-xs">クラウドから復元</button>
           </div>
         </div>
-
-        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-slate-700 space-y-1">
-          <p class="font-bold text-emerald-900">スマホのホーム画面から起動（PWA）</p>
-          <p>・<b>Android (Chrome):</b> 右上メニュー「⋮」＞<b>「アプリをインストール」</b>または<b>「ホーム画面に追加」</b></p>
-          <button type="button" id="modal-install-btn" class="hidden mt-1.5 w-full py-2 rounded-lg bg-emerald-600 text-white font-bold text-xs">今すぐこの端末にインストール</button>
-        </div>
-
+        <button type="button" id="modal-install-btn" class="hidden w-full py-2 rounded-lg bg-emerald-600 text-white font-bold text-xs">ホーム画面にインストール (PWA)</button>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold transition">設定を端末に保存する</button>
       </form>
     </div>
   </div>
-  
-  <script src="./js/config.js?v=5"></script>
-  <script src="./js/charts.js?v=5"></script>
-  <script src="./js/drive.js?v=5"></script>
-  <script src="./js/app.js?v=5"></script>
+
+  <script src="./js/config.js?v=6"></script>
+  <script src="./js/charts.js?v=6"></script>
+  <script src="./js/drive.js?v=6"></script>
+  <script src="./js/advisor.js?v=6"></script>
+  <script src="./js/app.js?v=6"></script>
 </body>
 </html>
