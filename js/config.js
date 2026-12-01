@@ -57,7 +57,6 @@ const LOCAL_QUICK_FOODS = [
   { keywords: ['カレー'], foodName: 'ポークカレーライス（1人前）', calories: 760, protein: 19.5, fat: 24.0, carbs: 112.0, sugar: 106.0, fiber: 5.5, salt: 3.3, items: ['白米(250g)', 'カレールウ', '豚肉・じゃがいも・人参・玉ねぎ'], advice: '糖質と脂質が高めなので、ご飯を少し減らすとカロリー調整しやすいです。', sourceLabel: '簡易辞書' }
 ];
 
-// TDEE・目標栄養素計算（P = 体重×1.5g、F = 総カロリーの20%）
 function calculateTDEEData(profile) {
   const w = Number(profile.weight) || 70;
   const h = Number(profile.height) || 170;
@@ -82,7 +81,6 @@ function calculateTDEEData(profile) {
   return { bmr, tdee, targetCalories, protein, fat, carbs, sugar, fiber, salt };
 }
 
-// 日付ユーティリティ
 function getTodayStr() {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -114,7 +112,6 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
-// アプリ共有状態
 let activeView = 'daily';
 let trendRangeDays = 7;
 let selectedDate = getTodayStr();
@@ -147,16 +144,63 @@ function saveWeightHistory() { localStorage.setItem(STORAGE_KEYS.WEIGHT_HISTORY,
 function saveFavorites() { localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(favoriteMeals)); }
 function saveBarcodeCache() { localStorage.setItem(STORAGE_KEYS.BARCODE_CACHE, JSON.stringify(barcodeCache)); }
 
-// 高負荷(503/429)時の自動リトライ＆代替モデル切替付きGemini API呼び出し
+// APIキーで利用可能なモデル一覧を取得し、優先順位順に並べる
+let cachedAvailableGeminiModels = null;
+
+async function getAvailableGeminiModels(apiKey) {
+  if (cachedAvailableGeminiModels && cachedAvailableGeminiModels.length > 0) {
+    return cachedAvailableGeminiModels;
+  }
+  const fallbackList = ['gemini-3.8-flash', 'gemini-3.8-pro', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey));
+    if (!res.ok) return fallbackList;
+    const data = await res.json();
+    const models = (data.models || [])
+      .filter(function (m) {
+        return Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.indexOf('generateContent') !== -1 &&
+          m.name && m.name.indexOf('gemini') !== -1 &&
+          m.name.indexOf('embedding') === -1 &&
+          m.name.indexOf('vision') === -1;
+      })
+      .map(function (m) { return m.name.replace('models/', ''); });
+
+    if (models.length === 0) return fallbackList;
+
+    // 3.8-flash を最優先にし、続けて flash 系・pro 系を並べる
+    models.sort(function (a, b) {
+      const score = function (name) {
+        if (name === 'gemini-3.8-flash') return 0;
+        if (name.indexOf('3.8') !== -1 && name.indexOf('flash') !== -1) return 1;
+        if (name.indexOf('flash') !== -1 && name.indexOf('lite') === -1) return 2;
+        if (name.indexOf('flash') !== -1) return 3;
+        if (name.indexOf('3.8') !== -1) return 4;
+        if (name.indexOf('pro') !== -1) return 5;
+        return 10;
+      };
+      return score(a) - score(b);
+    });
+
+    cachedAvailableGeminiModels = models.slice(0, 5);
+    return cachedAvailableGeminiModels;
+  } catch (e) {
+    return fallbackList;
+  }
+}
+
+// 高負荷(503/429)時の自動リトライ＆利用可能モデル自動切替付きGemini API呼び出し
 async function callGeminiWithFallback(apiKey, payload, onStatusUpdate) {
-  const models = ['gemini-3.8-flash', 'gemini-3.8-flash-lite'];
+  const models = await getAvailableGeminiModels(apiKey);
   let lastError = null;
 
   for (let m = 0; m < models.length; m++) {
     const modelName = models[m];
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const maxAttempts = (m === 0) ? 2 : 1;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       if (onStatusUpdate && (m > 0 || attempt > 0)) {
-        onStatusUpdate('AIサーバー混雑のため自動再試行中 (' + modelName + ')...');
+        onStatusUpdate('別モデルへ自動切替して再試行中 (' + modelName + ')...');
       }
       try {
         const response = await fetch(
@@ -178,18 +222,22 @@ async function callGeminiWithFallback(apiKey, payload, onStatusUpdate) {
         const msg = (errJson.error && errJson.error.message) || ('APIエラー (' + response.status + ')');
         lastError = new Error(msg);
 
+        // 503(高負荷)や429(一時制限)は待機して再試行または次モデルへ
         if (response.status === 503 || response.status === 429 || msg.indexOf('high demand') !== -1 || msg.indexOf('overloaded') !== -1) {
-          await new Promise(function (resolve) { setTimeout(resolve, 1400); });
+          await new Promise(function (resolve) { setTimeout(resolve, 1200); });
           continue;
         }
-        if (response.status === 404 || msg.indexOf('no longer available') !== -1 || msg.indexOf('not found') !== -1) {
+
+        // 404(モデル未対応)の場合は即座に次のモデルへスキップ
+        if (response.status === 404 || msg.indexOf('not found') !== -1 || msg.indexOf('no longer available') !== -1) {
           break;
         }
+
         throw lastError;
       } catch (err) {
         lastError = err;
         if (err && err.message && (err.message.indexOf('high demand') !== -1 || err.message.indexOf('Failed to fetch') !== -1)) {
-          await new Promise(function (resolve) { setTimeout(resolve, 1400); });
+          await new Promise(function (resolve) { setTimeout(resolve, 1200); });
           continue;
         }
       }
